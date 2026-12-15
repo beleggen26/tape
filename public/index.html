@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAPE — Markets, without the noise</title>
+  <meta name="description" content="A live read on global indexes, the Dutch AEX, US and sovereign bond yields, currencies, crypto, futures and commodities, plus US company news, macro sentiment and world stories.">
+  <meta property="og:title" content="TAPE — Markets, without the noise">
+  <meta property="og:description" content="A live read on global indexes, the Dutch AEX, US and sovereign bond yields, currencies, crypto, futures and commodities, plus US company news, macro sentiment and world stories.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TAPE">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#08090b">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="markets">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="demo-banner" id="demo-banner" hidden>
+    <span class="demo-banner__tag">Preview</span>
+    <span>You are viewing sample data. Live sources are not connected in this mode.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="TAPE — home">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 19V11M9 19V5M14 19V14M19 19V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-lockup">
+          <span class="brand-name">TAPE</span>
+          <span class="brand-tag">US market intelligence</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link is-active" href="/" aria-current="page">
+          <span class="nav-num">01</span><span class="nav-label">Markets</span>
+        </a>
+        <a class="nav-link" href="/companies">
+          <span class="nav-num">02</span><span class="nav-label">Companies</span>
+        </a>
+        <a class="nav-link" href="/sentiment">
+          <span class="nav-num">03</span><span class="nav-label">Sentiment</span>
+        </a>
+        <a class="nav-link" href="/world">
+          <span class="nav-num">04</span><span class="nav-label">World</span>
+        </a>
+      </nav>
+
+      <div class="header-status" role="group" aria-label="New York market clock">
+        <span class="status-light" id="header-light" aria-hidden="true"></span>
+        <span class="header-time" id="header-clock">New York —</span>
+        <span class="header-market" id="header-market">—</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="market-jump-bar">
+    <nav class="market-jump" aria-label="Jump to market sections">
+      <span class="market-jump__label">Jump to</span>
+      <a class="market-jump__link" href="#rates">
+        Rates <span>Yields</span>
+      </a>
+      <a class="market-jump__link" href="#currencies">
+        Currencies <span>FX</span>
+      </a>
+      <a class="market-jump__link" href="#crypto">
+        Crypto <span>Digital</span>
+      </a>
+      <a class="market-jump__link" href="#futures">
+        Futures <span>Risk</span>
+      </a>
+      <a class="market-jump__link" href="#commodities">
+        Commodities <span>Raw</span>
+      </a>
+    </nav>
+  </div>
+
+  <main id="main" class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-num">01</span><span>Market overview</span></div>
+        <h1>The market,<br>without the <em>noise.</em></h1>
+        <p class="hero-deck">A clean read across Wall Street, Europe, Asia and the Dutch AEX — plus rates, currencies, crypto, futures and commodities. Updated automatically.</p>
+      </div>
+
+      <aside class="session-card" aria-label="Wall Street session status">
+        <div class="session-top">
+          <span class="session-pill" id="session-pill"><span class="session-dot" aria-hidden="true"></span><span id="session-label">Checking session</span></span>
+          <span class="mono session-venue">NYSE</span>
+        </div>
+        <div class="session-clock" id="ny-clock">--:--:--</div>
+        <div class="session-zone">New York · Eastern Time</div>
+        <div class="session-rule" aria-hidden="true"></div>
+        <div class="session-next">
+          <span>Next</span>
+          <strong id="next-event">—</strong>
+        </div>
+      </aside>
+    </section>
+
+    <div class="feed-status-line" id="market-status-line">
+      <span class="live-mark" aria-hidden="true"></span>
+      <span id="market-live-label">Connecting to market data</span>
+      <span class="status-sep" aria-hidden="true">/</span>
+      <span id="market-updated">Waiting for the latest quote</span>
+    </div>
+
+    <div id="market-board">
+
+      <section class="session-readout" id="session-readout" aria-labelledby="readout-title">
+        <div class="readout-copy">
+          <span class="kicker" id="readout-title">The global read</span>
+          <h2 id="market-summary">Reading the tape…</h2>
+          <div class="fact-row" id="market-facts">
+            <div class="fact">
+              <span class="fact-label">Global leader</span>
+              <strong class="fact-value" id="fact-leader">—</strong>
+            </div>
+            <div class="fact">
+              <span class="fact-label">Global laggard</span>
+              <strong class="fact-value" id="fact-laggard">—</strong>
+            </div>
+            <div class="fact">
+              <span class="fact-label">Breadth</span>
+              <strong class="fact-value" id="fact-breadth">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <aside class="data-note">
+          <span class="kicker">Data note</span>
+          <p>Index, currency, crypto, futures and commodity levels are sourced from Yahoo Finance; bond yields from CNBC / Tradeweb and SOFR from the Federal Reserve Bank of New York. The VIX is shown as a volatility gauge and is excluded from the breadth read. Quotes are indicative and may be delayed. The dashboard refreshes itself every minute.</p>
+          <span class="data-note__stamp mono" id="market-source-stamp">Source · Yahoo Finance</span>
+        </aside>
+      </section>
+
+      <section class="market-section market-section--us" aria-labelledby="us-market-title">
+        <div class="market-section-head">
+          <div>
+            <span class="kicker">US benchmarks</span>
+            <h2 id="us-market-title">Wall Street.</h2>
+          </div>
+          <span class="section-meta" id="us-market-meta">5 indexes · 1D move</span>
+        </div>
+
+        <section class="index-grid" id="us-index-grid" aria-label="Major US stock indexes" aria-busy="true" tabindex="-1">
+          <article class="index-card index-card--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="index-card index-card--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="index-card index-card--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="index-card index-card--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+        </section>
+      </section>
+
+      <section class="market-section" id="world-market-section" aria-labelledby="world-market-title">
+        <div class="market-section-head">
+          <div>
+            <span class="kicker">World benchmarks</span>
+            <h2 id="world-market-title">Around the globe.</h2>
+          </div>
+          <span class="section-meta" id="world-market-meta">12 indexes · incl. AEX</span>
+        </div>
+
+        <div class="world-index-grid" id="world-index-grid" aria-label="Global stock indexes" aria-busy="true">
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+          <article class="world-index world-index--skeleton" aria-hidden="true">
+            <div class="skeleton skeleton--label"></div>
+            <div class="skeleton skeleton--value"></div>
+            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton skeleton--spark"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="rates-section" id="rates" aria-labelledby="rates-title">
+        <div class="market-section-head">
+          <div>
+            <span class="kicker">Rates &amp; yields</span>
+            <h2 id="rates-title">The price of money.</h2>
+          </div>
+          <span class="section-meta">US curve · global 10Y</span>
+        </div>
+
+        <div class="rates-grid" id="rates-grid">
+          <article class="asset-panel rate-panel" data-rate-group="us" aria-labelledby="rate-title-us">
+            <header class="asset-panel__head">
+              <div>
+                <span class="asset-kicker">Curve</span>
+                <h3 id="rate-title-us">US Treasury &amp; overnight</h3>
+              </div>
+              <span class="asset-count" data-rate-count="us">—</span>
+            </header>
+            <div class="rate-list" data-rate-list="us" aria-busy="true">
+              <div class="rate-row rate-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="rate-row rate-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="rate-row rate-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+            </div>
+          </article>
+
+          <article class="asset-panel rate-panel" data-rate-group="sovereign" aria-labelledby="rate-title-sovereign">
+            <header class="asset-panel__head">
+              <div>
+                <span class="asset-kicker">Sovereign benchmarks</span>
+                <h3 id="rate-title-sovereign">Global 10-year</h3>
+              </div>
+              <span class="asset-count" data-rate-count="sovereign">—</span>
+            </header>
+            <div class="rate-list" data-rate-list="sovereign" aria-busy="true">
+              <div class="rate-row rate-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="rate-row rate-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="rate-row rate-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="cross-asset" id="cross-asset" aria-labelledby="cross-asset-title">
+        <div class="market-section-head">
+          <div>
+            <span class="kicker">Cross-asset</span>
+            <h2 id="cross-asset-title">Money in motion.</h2>
+          </div>
+          <span class="section-meta">FX · crypto · futures · commodities</span>
+        </div>
+
+        <div class="cross-grid" id="cross-grid">
+          <article class="asset-panel" id="currencies" data-asset-panel="currencies" aria-labelledby="asset-title-currencies" tabindex="-1">
+            <header class="asset-panel__head">
+              <div>
+                <span class="asset-kicker">FX</span>
+                <h3 id="asset-title-currencies">Currencies</h3>
+              </div>
+              <span class="asset-count" data-asset-count="currencies">—</span>
+            </header>
+            <div class="asset-list" data-asset-list="currencies" aria-busy="true">
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+            </div>
+          </article>
+
+          <article class="asset-panel" id="crypto" data-asset-panel="crypto" aria-labelledby="asset-title-crypto" tabindex="-1">
+            <header class="asset-panel__head">
+              <div>
+                <span class="asset-kicker">Digital assets</span>
+                <h3 id="asset-title-crypto">Crypto</h3>
+              </div>
+              <span class="asset-count" data-asset-count="crypto">—</span>
+            </header>
+            <div class="asset-list" data-asset-list="crypto" aria-busy="true">
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+            </div>
+          </article>
+
+          <article class="asset-panel" id="futures" data-asset-panel="futures" aria-labelledby="asset-title-futures" tabindex="-1">
+            <header class="asset-panel__head">
+              <div>
+                <span class="asset-kicker">Equity &amp; rates</span>
+                <h3 id="asset-title-futures">Futures</h3>
+              </div>
+              <span class="asset-count" data-asset-count="futures">—</span>
+            </header>
+            <div class="asset-list" data-asset-list="futures" aria-busy="true">
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+            </div>
+          </article>
+
+          <article class="asset-panel" id="commodities" data-asset-panel="commodities" aria-labelledby="asset-title-commodities" tabindex="-1">
+            <header class="asset-panel__head">
+              <div>
+                <span class="asset-kicker">Energy, metals &amp; grains</span>
+                <h3 id="asset-title-commodities">Commodities</h3>
+              </div>
+              <span class="asset-count" data-asset-count="commodities">—</span>
+            </header>
+            <div class="asset-list" data-asset-list="commodities" aria-busy="true">
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+              <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div class="state-card" id="market-error" tabindex="-1" hidden>
+      <span class="state-kicker">Connection lost</span>
+      <h2>The tape is quiet.</h2>
+      <p>Live market data could not be reached. Check the server connection and try again.</p>
+      <button class="button button--light" id="market-retry" type="button">
+        Retry market data
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V6H9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="footer-wordmark">TAPE</span>
+        <p>One clean surface for the US market, its companies, the macro picture and the world around it.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Markets</a>
+        <a href="/companies">Companies</a>
+        <a href="/sentiment">Sentiment</a>
+        <a href="/world">World</a>
+      </nav>
+      <div class="footer-meta">
+        <span class="mono">US EDITION</span>
+        <span id="footer-year">2025</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Market data by Yahoo Finance · News via public RSS feeds</span>
+      <span>For information only. Not investment advice.</span>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript">TAPE needs JavaScript to load live market data and headlines. Please enable it and reload.</div>
+  </noscript>
+</body>
+</html>

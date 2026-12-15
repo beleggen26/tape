@@ -1,0 +1,4497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAPE — Global markets preview</title>
+  <meta name="description" content="A static design preview of TAPE: global indexes, AEX, currencies, crypto and futures, plus company, macro and world news.">
+  <meta name="theme-color" content="#08090b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308090b'/%3E%3Cpath d='M15 46V30M25 46V16M35 46V36M45 46V23' stroke='%23d8ff4f' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+/* =========================================================
+   TAPE — US market intelligence
+   Editorial terminal visual system
+   ========================================================= */
+
+:root {
+  --bg: #08090b;
+  --bg-deep: #060708;
+  --panel: #0f1114;
+  --panel-raised: #13161b;
+  --text: #f4f2e9;
+  --muted: #9297a1;
+  --muted-dim: #7b818b;
+  --line: rgba(244, 242, 233, 0.095);
+  --line-strong: rgba(244, 242, 233, 0.17);
+  --accent: #d8ff4f;
+  --accent-ink: #0b0d08;
+  --accent-soft: rgba(216, 255, 79, 0.1);
+  --up: #8ff0b3;
+  --up-soft: rgba(143, 240, 179, 0.1);
+  --down: #ff8c7b;
+  --down-soft: rgba(255, 140, 123, 0.1);
+  --warn: #ffd071;
+  --font-body: "DM Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  --page: 1240px;
+  --header-h: 74px;
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  position: relative;
+  z-index: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: clip;
+  background:
+    radial-gradient(1100px 620px at 76% -12%, rgba(216, 255, 79, 0.07), transparent 62%),
+    radial-gradient(900px 540px at 6% 18%, rgba(101, 130, 255, 0.055), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(244, 242, 233, 0.023) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 242, 233, 0.023) 1px, transparent 1px);
+  background-size: 80px 80px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 62%);
+  content: "";
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+img,
+svg {
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 500 12px/1 var(--font-mono);
+  text-decoration: none;
+  transform: translateY(-150%);
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Preview banner ---------- */
+
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 20px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 500 10px/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.demo-banner__tag {
+  border: 1px solid rgba(11, 13, 8, 0.42);
+  border-radius: 3px;
+  padding: 2px 5px;
+  font-weight: 500;
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--line);
+  background: rgba(8, 9, 11, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
+  backdrop-filter: blur(20px) saturate(125%);
+}
+
+.header-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: var(--page);
+  height: var(--header-h);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  justify-self: start;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand-glyph {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--accent);
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.brand-glyph svg {
+  width: 21px;
+  height: 21px;
+}
+
+.brand:hover .brand-glyph {
+  border-color: rgba(216, 255, 79, 0.5);
+  background: var(--accent-soft);
+}
+
+.brand-lockup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.22em;
+}
+
+.brand-tag {
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.site-nav {
+  display: flex;
+  gap: 2px;
+  justify-self: center;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.nav-num {
+  color: var(--muted-dim);
+  font: 400 8px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  transition: color 160ms ease;
+}
+
+.nav-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.nav-link:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.nav-link.is-active {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+.nav-link.is-active .nav-num {
+  color: var(--accent);
+}
+
+.header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+  color: var(--muted);
+  font: 400 9px/1 var(--font-mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-light {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--muted-dim);
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+
+.status-light.is-open {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(216, 255, 79, 0.09), 0 0 12px rgba(216, 255, 79, 0.35);
+}
+
+.status-light.is-pre {
+  background: var(--warn);
+}
+
+.header-market {
+  color: var(--muted-dim);
+}
+
+.header-market::before {
+  margin-right: 8px;
+  color: var(--line-strong);
+  content: "/";
+}
+
+/* ---------- Shared page frame ---------- */
+
+.page-shell {
+  width: 100%;
+  max-width: var(--page);
+  min-height: calc(100vh - 290px);
+  margin: 0 auto;
+  padding: 0 32px 100px;
+  animation: page-in 520ms cubic-bezier(0.2, 0.7, 0.24, 1) both;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--muted);
+  font: 400 9.5px/1.4 var(--font-mono);
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  width: 28px;
+  height: 1px;
+  background: var(--accent);
+  content: "";
+  opacity: 0.8;
+}
+
+.eyebrow-num {
+  color: var(--accent);
+}
+
+.kicker {
+  color: var(--muted-dim);
+  font: 400 9px/1.4 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* ---------- Markets hero ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 322px;
+  gap: 70px;
+  align-items: end;
+  padding: 84px 0 48px;
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.hero h1,
+.page-hero h1 {
+  margin: 22px 0 26px;
+  font-family: var(--font-serif);
+  font-size: clamp(58px, 7.7vw, 108px);
+  font-weight: 400;
+  line-height: 0.89;
+  letter-spacing: -0.037em;
+}
+
+.hero h1 em,
+.page-hero h1 em {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.hero-deck {
+  max-width: 545px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15.5px;
+  font-weight: 300;
+  line-height: 1.67;
+}
+
+.session-card {
+  position: relative;
+  overflow: hidden;
+  padding: 23px 24px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012) 62%),
+    var(--panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+}
+
+.session-card::before {
+  position: absolute;
+  top: -1px;
+  left: 24px;
+  width: 58px;
+  height: 1px;
+  background: var(--accent);
+  content: "";
+  opacity: 0.8;
+}
+
+.session-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.session-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font: 400 9px/1 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.session-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted-dim);
+}
+
+.session-pill.is-open {
+  color: var(--up);
+}
+
+.session-pill.is-open .session-dot {
+  background: var(--up);
+  box-shadow: 0 0 9px rgba(143, 240, 179, 0.55);
+}
+
+.session-pill.is-pre {
+  color: var(--warn);
+}
+
+.session-pill.is-pre .session-dot {
+  background: var(--warn);
+}
+
+.session-venue {
+  color: var(--muted-dim);
+  font-size: 8.5px;
+  letter-spacing: 0.13em;
+}
+
+.session-clock {
+  margin-top: 21px;
+  font: 400 37px/1 var(--font-mono);
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-zone {
+  margin-top: 7px;
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.session-rule {
+  height: 1px;
+  margin: 19px 0 13px;
+  background: var(--line);
+}
+
+.session-next {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.session-next strong {
+  color: var(--text);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-align: right;
+  text-transform: none;
+}
+
+.feed-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  padding: 0 0 15px;
+  color: var(--muted-dim);
+  font: 400 9px/1.4 var(--font-mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.live-mark {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(216, 255, 79, 0.08);
+}
+
+.live-mark::after {
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(216, 255, 79, 0.28);
+  border-radius: 50%;
+  content: "";
+  animation: ping 2.8s ease-out infinite;
+}
+
+@keyframes ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.status-sep {
+  color: var(--line-strong);
+}
+
+/* ---------- Index cards ---------- */
+
+.index-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.market-section--us .index-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.index-card {
+  --trend: var(--muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 244px;
+  overflow: hidden;
+  padding: 20px 20px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(130% 100% at 100% 0%, rgba(255, 255, 255, 0.035), transparent 54%),
+    rgba(255, 255, 255, 0.016);
+  transition: border-color 200ms ease, background 200ms ease, transform 200ms ease;
+}
+
+.index-card:hover {
+  border-color: var(--line-strong);
+  background:
+    radial-gradient(130% 100% at 100% 0%, rgba(255, 255, 255, 0.055), transparent 54%),
+    rgba(255, 255, 255, 0.022);
+  transform: translateY(-2px);
+}
+
+.index-card.is-up {
+  --trend: var(--up);
+}
+
+.index-card.is-down {
+  --trend: var(--down);
+}
+
+.index-card.is-volatility .index-symbol {
+  color: var(--warn);
+}
+
+.index-card::after {
+  position: absolute;
+  top: -52px;
+  right: -34px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: var(--trend);
+  content: "";
+  opacity: 0.045;
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.index-head {
+  display: flex;
+  min-height: 34px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.index-name {
+  max-width: 175px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.index-symbol {
+  padding-top: 1px;
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.index-value {
+  margin-top: 24px;
+  font: 400 29px/1 var(--font-mono);
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.index-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+.index-pct {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--trend);
+  font: 500 10.5px/1 var(--font-mono);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.index-card.is-up .index-pct {
+  background: var(--up-soft);
+}
+
+.index-card.is-down .index-pct {
+  background: var(--down-soft);
+}
+
+.index-points {
+  color: var(--muted-dim);
+  font: 400 9px/1.4 var(--font-mono);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.index-spark {
+  width: 100%;
+  height: 62px;
+  margin-top: auto;
+  padding-top: 15px;
+  color: var(--trend);
+}
+
+.index-spark svg {
+  width: 100%;
+  height: 47px;
+  overflow: visible;
+}
+
+.spark-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.55;
+  vector-effect: non-scaling-stroke;
+}
+
+.spark-area {
+  fill: currentColor;
+  opacity: 0.075;
+}
+
+.spark-dot {
+  fill: currentColor;
+}
+
+.index-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0 12px;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* ---------- Readout ---------- */
+
+.session-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.9fr);
+  gap: 0;
+  margin-top: 20px;
+  padding: 38px 0 40px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.readout-copy {
+  padding-right: 56px;
+  border-right: 1px solid var(--line);
+}
+
+.readout-copy h2 {
+  max-width: 760px;
+  margin: 13px 0 30px;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.2vw, 40px);
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+}
+
+.fact-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fact-label {
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fact-value {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact-value.is-up {
+  color: var(--up);
+}
+
+.fact-value.is-down {
+  color: var(--down);
+}
+
+.data-note {
+  align-self: start;
+  padding-left: 42px;
+}
+
+.data-note p {
+  max-width: 310px;
+  margin: 13px 0 22px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 300;
+  line-height: 1.65;
+}
+
+.data-note__stamp {
+  color: var(--muted-dim);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Inner page hero ---------- */
+
+.page-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  gap: 70px;
+  align-items: end;
+  padding: 80px 0 48px;
+}
+
+.page-hero h1 {
+  margin-bottom: 25px;
+  font-size: clamp(55px, 7.1vw, 99px);
+}
+
+.page-hero__copy .hero-deck {
+  max-width: 570px;
+}
+
+.scan-card {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 23px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012) 65%),
+    var(--panel);
+}
+
+.scan-card::before {
+  position: absolute;
+  top: -1px;
+  left: 23px;
+  width: 48px;
+  height: 1px;
+  background: var(--accent);
+  content: "";
+  opacity: 0.8;
+}
+
+.scan-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scan-number {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 19px 0 18px;
+}
+
+.scan-number > span:first-child {
+  font: 400 40px/1 var(--font-mono);
+  letter-spacing: -0.07em;
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-unit {
+  color: var(--muted-dim);
+  font: 400 9px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.scan-row strong {
+  color: var(--text);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  text-align: right;
+  text-transform: none;
+}
+
+.scan-auto {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.auto-pulse {
+  position: relative;
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.auto-pulse::after {
+  position: absolute;
+  inset: -3px;
+  border: 1px solid rgba(216, 255, 79, 0.25);
+  border-radius: 50%;
+  content: "";
+  animation: ping 2.8s ease-out infinite;
+}
+
+/* ---------- Three-story brief ---------- */
+
+.brief-card {
+  padding-bottom: 15px;
+}
+
+.brief-list {
+  display: flex;
+  flex-direction: column;
+  margin: 11px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brief-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+.brief-item:first-child {
+  padding-top: 3px;
+  border-top: 0;
+}
+
+.brief-num {
+  padding-top: 2px;
+  color: var(--accent);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.brief-body {
+  min-width: 0;
+}
+
+.brief-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  transition: color 150ms ease;
+}
+
+.brief-title:hover {
+  color: var(--accent);
+}
+
+.brief-summary {
+  display: -webkit-box;
+  margin: 5px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 300;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.brief-source {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--muted-dim);
+  font: 400 7.5px/1.3 var(--font-mono);
+  letter-spacing: 0.025em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brief-empty {
+  padding: 14px 0 9px;
+  color: var(--muted-dim);
+  font: 400 9px/1.5 var(--font-mono);
+  list-style: none;
+}
+
+.brief-foot {
+  margin-top: 5px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+
+.brief-foot > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Search ---------- */
+
+.search-panel {
+  position: relative;
+  z-index: 20;
+  margin: 7px 0 30px;
+}
+
+.search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 68px;
+  padding: 9px 9px 9px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 15px;
+  background: rgba(16, 18, 22, 0.92);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.18);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.search-form:focus-within {
+  border-color: rgba(216, 255, 79, 0.5);
+  box-shadow: 0 0 0 3px rgba(216, 255, 79, 0.055), 0 22px 50px rgba(0, 0, 0, 0.25);
+}
+
+.search-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  color: var(--muted-dim);
+}
+
+.search-form:focus-within .search-icon {
+  color: var(--accent);
+}
+
+.search-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.search-form input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.search-form input::placeholder {
+  color: var(--muted-dim);
+  opacity: 1;
+}
+
+.search-form input::-webkit-search-cancel-button,
+.search-form input::-webkit-search-decoration {
+  display: none;
+}
+
+.search-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  flex: 0 0 auto;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.search-submit svg {
+  width: 15px;
+  height: 15px;
+}
+
+.search-submit:hover {
+  filter: brightness(0.92);
+}
+
+.search-submit:active {
+  transform: translateY(1px);
+}
+
+.search-suggestions,
+.search-empty {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  left: 0;
+  z-index: 60;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: #111318;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.52);
+}
+
+.search-suggestions {
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+
+.search-empty {
+  padding: 15px 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.suggestion {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion:hover,
+.suggestion.is-active {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.suggestion__ticker {
+  color: var(--accent);
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.suggestion__name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion__exchange {
+  color: var(--muted-dim);
+  font: 400 8px/1 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.suggestion--empty {
+  display: block;
+  padding: 13px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quick-searches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 2px 0;
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.quick-searches > span {
+  margin-right: 3px;
+}
+
+.quick-chip {
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font: 400 9px/1.4 var(--font-mono);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.quick-chip:hover {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+}
+
+.result-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 0 22px;
+  padding: 14px 17px;
+  border: 1px solid rgba(216, 255, 79, 0.23);
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(216, 255, 79, 0.07), rgba(216, 255, 79, 0.025));
+}
+
+.result-banner__copy {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.result-banner__copy strong {
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-button {
+  flex: 0 0 auto;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font: 400 9px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.text-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- Feed toolbar / filters ---------- */
+
+.filter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0 27px;
+}
+
+.filter-strip__label {
+  margin-right: 6px;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.filter-chip {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 400 9px/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.filter-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.filter-chip.is-active {
+  border-color: rgba(216, 255, 79, 0.36);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.feed-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.feed-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--text);
+  font: 400 9px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.feed-dot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.feed-count {
+  color: var(--muted-dim);
+  letter-spacing: 0.02em;
+}
+
+.feed-count::before {
+  margin-right: 9px;
+  color: var(--line-strong);
+  content: "/";
+}
+
+.feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex: 0 0 auto;
+}
+
+.auto-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.refresh-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.refresh-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.refresh-button:hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--accent);
+}
+
+.refresh-button.is-loading svg {
+  animation: spin 850ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- News feed ---------- */
+
+.news-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 220px;
+  padding-top: 14px;
+}
+
+.day-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 19px 0 3px;
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.day-heading:first-child {
+  margin-top: 4px;
+}
+
+.day-heading::after {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  content: "";
+}
+
+.news-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 39px minmax(0, 1fr);
+  gap: 17px;
+  padding: 21px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.018);
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.news-item:hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.028);
+}
+
+.news-item--lead {
+  border-color: rgba(216, 255, 79, 0.18);
+  background:
+    linear-gradient(100deg, rgba(216, 255, 79, 0.035), transparent 47%),
+    rgba(255, 255, 255, 0.016);
+}
+
+.news-item--lead:hover {
+  border-color: rgba(216, 255, 79, 0.3);
+}
+
+.source-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid hsl(var(--hue, 80) 38% 46% / 0.28);
+  border-radius: 50%;
+  background: hsl(var(--hue, 80) 45% 48% / 0.105);
+  color: hsl(var(--hue, 80) 62% 72%);
+  font: 500 12px/1 var(--font-mono);
+  letter-spacing: -0.03em;
+}
+
+.news-body {
+  min-width: 0;
+}
+
+.news-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-height: 19px;
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.035em;
+}
+
+.news-source {
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.news-via {
+  color: var(--muted-dim);
+}
+
+.news-via::before {
+  margin-right: 7px;
+  color: var(--line-strong);
+  content: "·";
+}
+
+.news-time {
+  margin-left: auto;
+  color: var(--muted-dim);
+  font-size: 8px;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+.news-time::before {
+  margin-right: 6px;
+  color: var(--line-strong);
+  content: "·";
+}
+
+.latest-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border: 1px solid rgba(216, 255, 79, 0.22);
+  border-radius: 3px;
+  background: rgba(216, 255, 79, 0.06);
+  color: var(--accent);
+  font: 400 7px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.latest-pill::before {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.news-title {
+  max-width: 900px;
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 19.5px;
+  font-weight: 400;
+  line-height: 1.33;
+  letter-spacing: -0.018em;
+}
+
+.news-title a {
+  text-decoration: none;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: color 160ms ease;
+}
+
+.news-title a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.news-summary {
+  max-width: 795px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 300;
+  line-height: 1.62;
+}
+
+.news-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+}
+
+.ticker-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border: 1px solid rgba(216, 255, 79, 0.27);
+  border-radius: 4px;
+  background: rgba(216, 255, 79, 0.055);
+  color: var(--accent);
+  font: 500 8.5px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.news-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted-dim);
+  font: 400 8px/1 var(--font-mono);
+  letter-spacing: 0.015em;
+}
+
+.read-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--muted);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.read-link svg {
+  width: 11px;
+  height: 11px;
+  transition: transform 150ms ease;
+}
+
+.read-link:hover {
+  color: var(--accent);
+}
+
+.read-link:hover svg {
+  transform: translate(2px, -2px);
+}
+
+.news-item mark {
+  border-radius: 2px;
+  background: rgba(216, 255, 79, 0.2);
+  color: var(--text);
+}
+
+/* ---------- Loading skeletons ---------- */
+
+.skeleton {
+  border-radius: 4px;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.045) 20%,
+    rgba(255, 255, 255, 0.085) 40%,
+    rgba(255, 255, 255, 0.045) 60%
+  );
+  background-size: 220% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position-x: -220%;
+  }
+}
+
+.index-card--skeleton {
+  pointer-events: none;
+}
+
+.skeleton--label {
+  width: 58%;
+  height: 12px;
+}
+
+.skeleton--value {
+  width: 72%;
+  height: 28px;
+  margin-top: 28px;
+}
+
+.skeleton--row {
+  width: 45%;
+  height: 14px;
+  margin-top: 15px;
+}
+
+.skeleton--spark {
+  width: 100%;
+  height: 47px;
+  margin-top: auto;
+  margin-bottom: 14px;
+  border-radius: 3px;
+}
+
+.news-item--skeleton {
+  pointer-events: none;
+}
+
+.skeleton--avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.skeleton--meta {
+  width: 24%;
+  height: 8px;
+}
+
+.skeleton--title {
+  width: 82%;
+  height: 20px;
+  margin-top: 4px;
+}
+
+.skeleton--text {
+  width: 92%;
+  height: 10px;
+}
+
+.skeleton--text-short {
+  width: 58%;
+}
+
+/* ---------- Empty / error states ---------- */
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 24px 0;
+  padding: 54px 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 230px at 50% 0%, rgba(255, 255, 255, 0.045), transparent 70%),
+    rgba(255, 255, 255, 0.014);
+  text-align: center;
+}
+
+.state-card--quiet {
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.state-kicker {
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.state-card h2 {
+  margin: 12px 0 8px;
+  font-family: var(--font-serif);
+  font-size: 35px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.state-card p {
+  max-width: 440px;
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.65;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.025em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.button--light {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.button--light:hover {
+  filter: brightness(0.9);
+}
+
+.button--ghost {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.button--ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+  background: rgba(6, 7, 8, 0.72);
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: 1.45fr 0.8fr auto;
+  gap: 60px;
+  width: 100%;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 44px 32px 38px;
+}
+
+.footer-brand {
+  min-width: 0;
+}
+
+.footer-wordmark {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+}
+
+.footer-brand p {
+  max-width: 355px;
+  margin: 11px 0 0;
+  color: var(--muted-dim);
+  font-size: 11.5px;
+  font-weight: 300;
+  line-height: 1.65;
+}
+
+.footer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.footer-nav a {
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.footer-nav a:hover {
+  color: var(--accent);
+}
+
+.footer-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  color: var(--muted-dim);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-align: right;
+}
+
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px 30px;
+  width: 100%;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 15px 32px 23px;
+  border-top: 1px solid var(--line);
+  color: var(--muted-dim);
+  font: 400 8px/1.5 var(--font-mono);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.noscript {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 300;
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 208, 113, 0.35);
+  border-radius: 9px;
+  background: #19170f;
+  color: var(--warn);
+  font-size: 12px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1120px) {
+  .market-section--us .index-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .header-inner,
+  .page-shell,
+  .footer-top,
+  .footer-bottom {
+    padding-right: 26px;
+    padding-left: 26px;
+  }
+
+  .hero,
+  .page-hero {
+    gap: 42px;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr) 292px;
+  }
+
+  .page-hero {
+    grid-template-columns: minmax(0, 1fr) 272px;
+  }
+
+  .nav-link {
+    padding: 7px 10px;
+  }
+
+  .index-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .index-card {
+    min-height: 230px;
+  }
+
+  .index-name {
+    max-width: 220px;
+  }
+}
+
+@media (max-width: 930px) {
+  .header-inner {
+    grid-template-columns: 1fr auto;
+    height: 68px;
+  }
+
+  .site-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    padding: 7px 0 0;
+  }
+
+  .header-inner {
+    height: auto;
+    padding-top: 13px;
+  }
+
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 6px;
+    border-radius: 6px;
+  }
+
+  .header-status {
+    font-size: 8.5px;
+  }
+
+  .hero,
+  .page-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    padding-top: 58px;
+  }
+
+  .session-card,
+  .scan-card {
+    width: 100%;
+    max-width: 390px;
+  }
+
+  .session-readout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .readout-copy {
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .data-note {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 30px;
+    align-items: end;
+    margin-top: 28px;
+    padding: 24px 0 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .data-note .kicker {
+    grid-column: 1 / -1;
+  }
+
+  .data-note p {
+    max-width: 480px;
+    margin: 8px 0 0;
+  }
+
+  .data-note__stamp {
+    margin-bottom: 2px;
+    text-align: right;
+  }
+
+  .footer-top {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+
+  .footer-meta {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+  }
+}
+
+@media (max-width: 680px) {
+  .market-section--us .index-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .header-inner,
+  .page-shell,
+  .footer-top,
+  .footer-bottom {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .brand-glyph {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-name {
+    font-size: 15px;
+  }
+
+  .brand-tag {
+    display: none;
+  }
+
+  .header-market {
+    display: none;
+  }
+
+  .header-status {
+    font-size: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-num {
+    display: none;
+  }
+
+  .nav-label {
+    font-size: 11px;
+  }
+
+  .hero,
+  .page-hero {
+    padding-top: 48px;
+    padding-bottom: 35px;
+  }
+
+  .hero h1,
+  .page-hero h1 {
+    margin-top: 18px;
+    font-size: clamp(48px, 13.7vw, 73px);
+    line-height: 0.92;
+  }
+
+  .hero-deck {
+    font-size: 14px;
+    line-height: 1.62;
+  }
+
+  .session-card {
+    padding: 20px;
+  }
+
+  .session-clock {
+    font-size: 32px;
+  }
+
+  .index-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .index-card {
+    min-height: 219px;
+  }
+
+  .index-value {
+    margin-top: 19px;
+    font-size: 28px;
+  }
+
+  .session-readout {
+    margin-top: 14px;
+    padding: 28px 0 30px;
+  }
+
+  .readout-copy h2 {
+    margin: 10px 0 24px;
+    font-size: 29px;
+  }
+
+  .fact-row {
+    gap: 14px;
+  }
+
+  .fact-value {
+    font-size: 10.5px;
+  }
+
+  .data-note {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .data-note p {
+    margin-bottom: 4px;
+  }
+
+  .data-note__stamp {
+    text-align: left;
+  }
+
+  .page-hero {
+    gap: 28px;
+  }
+
+  .scan-number > span:first-child {
+    font-size: 35px;
+  }
+
+  .filter-strip {
+    gap: 5px;
+    margin-bottom: 22px;
+  }
+
+  .filter-strip__label {
+    width: 100%;
+    margin: 0 0 2px;
+  }
+
+  .filter-chip {
+    padding: 6px 9px;
+    font-size: 8.5px;
+  }
+
+  .search-form {
+    min-height: 62px;
+    gap: 10px;
+    padding: 7px 7px 7px 15px;
+  }
+
+  .search-form input {
+    height: 46px;
+    font-size: 14px;
+  }
+
+  .search-submit {
+    height: 46px;
+    padding: 0 13px;
+    font-size: 11px;
+  }
+
+  .search-submit svg {
+    display: none;
+  }
+
+  .suggestion {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .suggestion__exchange {
+    display: none;
+  }
+
+  .result-banner {
+    align-items: flex-start;
+    padding: 12px 14px;
+  }
+
+  .result-banner__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .result-banner__copy strong {
+    font-size: 19px;
+  }
+
+  .feed-toolbar {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .feed-context {
+    max-width: 63%;
+    line-height: 1.6;
+  }
+
+  .feed-count {
+    width: 100%;
+  }
+
+  .feed-count::before {
+    margin-left: 0;
+  }
+
+  .auto-label {
+    display: none;
+  }
+
+  .news-feed {
+    padding-top: 11px;
+  }
+
+  .news-item {
+    grid-template-columns: 31px minmax(0, 1fr);
+    gap: 12px;
+    padding: 17px 15px;
+    border-radius: 12px;
+  }
+
+  .source-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 10px;
+  }
+
+  .news-title {
+    font-size: 17.5px;
+    line-height: 1.35;
+  }
+
+  .news-summary {
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .news-time {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .news-time::before {
+    display: none;
+  }
+
+  .read-link {
+    width: 100%;
+    margin-top: 3px;
+    margin-left: 0;
+  }
+
+  .state-card {
+    padding: 42px 20px;
+  }
+
+  .state-card h2 {
+    font-size: 31px;
+  }
+
+  .footer-top {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding-top: 34px;
+  }
+
+  .footer-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 9px 18px;
+  }
+
+  .footer-meta {
+    grid-column: auto;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 22px;
+  }
+
+  .demo-banner {
+    align-items: flex-start;
+    padding: 7px 14px;
+    text-align: left;
+  }
+}
+
+@media (max-width: 390px) {
+  .news-item {
+    grid-template-columns: 1fr;
+  }
+
+  .source-avatar {
+    display: none;
+  }
+
+  .news-topline {
+    gap: 5px;
+  }
+
+  .hero h1,
+  .page-hero h1 {
+    font-size: 46px;
+  }
+
+  .fact-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .fact {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .fact:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+
+/* ---------- Global markets board ---------- */
+
+#market-board {
+  scroll-margin-top: 96px;
+}
+
+.market-section {
+  margin-top: 48px;
+}
+
+.market-section--us {
+  margin-top: 0;
+}
+
+.market-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 14px;
+  padding: 0 0 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.market-section-head h2 {
+  margin: 7px 0 0;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.section-meta {
+  padding-bottom: 3px;
+  color: var(--muted-dim);
+  font: 400 8.5px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-align: right;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.world-index-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.world-index {
+  --trend: var(--muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 168px;
+  overflow: hidden;
+  padding: 15px 16px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.03), transparent 60%),
+    rgba(255, 255, 255, 0.014);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.world-index:hover {
+  border-color: var(--line-strong);
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.05), transparent 60%),
+    rgba(255, 255, 255, 0.022);
+  transform: translateY(-1px);
+}
+
+.world-index.is-up {
+  --trend: var(--up);
+}
+
+.world-index.is-down {
+  --trend: var(--down);
+}
+
+.world-index.is-home {
+  border-color: rgba(216, 255, 79, 0.31);
+  background:
+    linear-gradient(145deg, rgba(216, 255, 79, 0.075), rgba(255, 255, 255, 0.014) 56%),
+    rgba(255, 255, 255, 0.014);
+}
+
+.world-index.is-home::before {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  width: 42px;
+  height: 1px;
+  background: var(--accent);
+  content: "";
+}
+
+.world-index__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.world-region {
+  overflow: hidden;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.075em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.world-index__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.home-badge {
+  padding: 2px 4px;
+  border: 1px solid rgba(216, 255, 79, 0.28);
+  border-radius: 3px;
+  color: var(--accent);
+  font: 400 7px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.world-code {
+  color: var(--muted-dim);
+  font: 400 8px/1.3 var(--font-mono);
+  letter-spacing: 0.05em;
+}
+
+.world-name {
+  margin: 8px 0 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.world-value {
+  margin-top: 14px;
+  font: 400 21px/1 var(--font-mono);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.world-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.world-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--up-soft);
+  color: var(--trend);
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.world-index.is-down .world-change {
+  background: var(--down-soft);
+}
+
+.world-index.is-flat .world-change {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.world-points {
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.world-index .index-spark {
+  height: 31px;
+  margin-top: auto;
+  padding-top: 7px;
+}
+
+.world-index .index-spark svg {
+  height: 25px;
+}
+
+.world-index--skeleton {
+  pointer-events: none;
+}
+
+.world-index--skeleton .skeleton--label {
+  width: 45%;
+  height: 8px;
+}
+
+.world-index--skeleton .skeleton--value {
+  width: 65%;
+  height: 21px;
+  margin-top: 25px;
+}
+
+.world-index--skeleton .skeleton--row {
+  width: 48%;
+  height: 10px;
+  margin-top: 10px;
+}
+
+.world-index--skeleton .skeleton--spark {
+  height: 25px;
+  margin-top: auto;
+  margin-bottom: 12px;
+}
+
+/* ---------- Rates & yields ---------- */
+
+.rates-section {
+  margin-top: 48px;
+  scroll-margin-top: calc(var(--header-offset, var(--header-h)) + 64px);
+}
+
+.rates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.rate-panel {
+  width: 100%;
+}
+
+.rates-section:target .rate-panel {
+  border-color: rgba(216, 255, 79, 0.52);
+  box-shadow: 0 0 25px rgba(216, 255, 79, 0.05);
+}
+
+.rate-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.rate-row {
+  --trend: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 50px;
+  padding: 9px 17px;
+  border-bottom: 1px solid var(--line);
+  transition: background 150ms ease;
+}
+
+.rate-row:last-child {
+  border-bottom: 0;
+}
+
+.rate-row:hover {
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.rate-row.is-up {
+  --trend: var(--up);
+}
+
+.rate-row.is-down {
+  --trend: var(--down);
+}
+
+.rate-id {
+  min-width: 0;
+}
+
+.rate-name {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.rate-code {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rate-quote {
+  flex: 0 0 auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rate-yield {
+  display: block;
+  color: var(--text);
+  font: 400 15px/1.2 var(--font-mono);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-change {
+  display: block;
+  margin-top: 2px;
+  color: var(--trend);
+  font: 400 8.5px/1.3 var(--font-mono);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-row--skeleton {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  justify-content: initial;
+  gap: 14px;
+}
+
+.rate-row--skeleton .skeleton--meta {
+  width: 82%;
+  height: 10px;
+}
+
+.rate-row--skeleton .skeleton--value {
+  width: 100%;
+  height: 12px;
+  justify-self: end;
+}
+
+@media (max-width: 680px) {
+  .rates-section {
+    margin-top: 36px;
+  }
+
+  .rates-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rate-row {
+    min-height: 52px;
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+}
+
+/* ---------- Cross-asset panels ---------- */
+
+.cross-asset {
+  margin-top: 48px;
+}
+
+.cross-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.asset-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.03), transparent 55%),
+    rgba(255, 255, 255, 0.014);
+}
+
+.asset-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 17px 17px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.asset-kicker {
+  display: block;
+  color: var(--muted-dim);
+  font: 400 7.5px/1.4 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.asset-panel__head h3 {
+  margin: 3px 0 0;
+  font-family: var(--font-serif);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.asset-count {
+  padding-top: 1px;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.asset-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.asset-row {
+  --trend: var(--muted);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 50px;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 8px 15px;
+  border-bottom: 1px solid var(--line);
+  transition: background 150ms ease;
+}
+
+.asset-row:last-child {
+  border-bottom: 0;
+}
+
+.asset-row:hover {
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.asset-row.is-up {
+  --trend: var(--up);
+}
+
+.asset-row.is-down {
+  --trend: var(--down);
+}
+
+.asset-id {
+  min-width: 0;
+}
+
+.asset-code {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font: 500 9.5px/1.3 var(--font-mono);
+  letter-spacing: 0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-name {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--muted-dim);
+  font-size: 9.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-quote {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.asset-price {
+  display: block;
+  color: var(--text);
+  font: 400 10.5px/1.3 var(--font-mono);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.asset-change {
+  display: block;
+  margin-top: 1px;
+  color: var(--trend);
+  font: 400 8px/1.3 var(--font-mono);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-spark {
+  width: 50px;
+  height: 22px;
+  color: var(--trend);
+}
+
+.mini-spark svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mini-spark .spark-line {
+  stroke-width: 1.2;
+}
+
+.asset-row--skeleton {
+  grid-template-columns: minmax(0, 1fr) 68px;
+  pointer-events: none;
+}
+
+.asset-row--skeleton .skeleton--meta {
+  width: 72%;
+  height: 9px;
+}
+
+.asset-row--skeleton .skeleton--value {
+  width: 100%;
+  height: 11px;
+  justify-self: end;
+}
+
+.asset-empty {
+  padding: 24px 16px;
+  color: var(--muted-dim);
+  font: 400 9px/1.5 var(--font-mono);
+}
+
+@media (max-width: 1120px) {
+  .world-index-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 930px) {
+  .world-index-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .asset-row {
+    grid-template-columns: minmax(0, 1fr) auto 64px;
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .asset-price {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 680px) {
+  .market-section,
+  .cross-asset {
+    margin-top: 36px;
+  }
+
+  .market-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+  }
+
+  .market-section-head h2 {
+    font-size: 28px;
+  }
+
+  .section-meta {
+    padding-bottom: 0;
+    text-align: left;
+  }
+
+  .world-index-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .world-index {
+    min-height: 156px;
+  }
+
+  .asset-row {
+    min-height: 50px;
+    grid-template-columns: minmax(0, 1fr) auto 58px;
+  }
+
+  .mini-spark {
+    width: 58px;
+  }
+}
+
+@media (max-width: 390px) {
+  .market-jump__link {
+    padding: 0 6px;
+    font-size: 8px;
+  }
+
+  .asset-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .mini-spark {
+    display: none;
+  }
+}
+
+/* ---------- Market quick jump ---------- */
+
+.market-jump-bar {
+  position: sticky;
+  top: var(--header-offset, var(--header-h));
+  z-index: 40;
+  border-bottom: 1px solid var(--line);
+  background: rgba(8, 9, 11, 0.78);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+
+.market-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 9px 32px;
+}
+
+.market-jump__label {
+  margin-right: 4px;
+  color: var(--muted-dim);
+  font: 400 8px/1.4 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.market-jump__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.014);
+  color: var(--muted);
+  font: 400 9px/1 var(--font-mono);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.market-jump__link span {
+  color: var(--muted-dim);
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.market-jump__link:hover {
+  border-color: rgba(216, 255, 79, 0.4);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.market-jump__link:hover span {
+  color: rgba(216, 255, 79, 0.6);
+}
+
+.asset-panel {
+  scroll-margin-top: calc(var(--header-offset, var(--header-h)) + 64px);
+}
+
+.asset-panel:target {
+  border-color: rgba(216, 255, 79, 0.52);
+  box-shadow: 0 0 0 1px rgba(216, 255, 79, 0.1), 0 18px 50px rgba(0, 0, 0, 0.22);
+}
+
+.asset-panel:target .asset-count {
+  color: var(--accent);
+}
+
+@media (max-width: 1120px) {
+  .market-jump {
+    padding-right: 26px;
+    padding-left: 26px;
+  }
+
+  .cross-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .cross-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .market-jump {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 8px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .market-jump::-webkit-scrollbar {
+    display: none;
+  }
+
+  .market-jump__label {
+    display: none;
+  }
+
+  .market-jump__link {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 31px;
+    padding: 0 8px;
+    font-size: 8.5px;
+  }
+
+  .market-jump__link span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ---------- Static preview additions ---------- */
+
+.preview-page { animation: preview-page-in 380ms cubic-bezier(0.2, 0.7, 0.24, 1) both; }
+@keyframes preview-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.preview-toast { position: fixed; bottom: 22px; left: 50%; z-index: 300; max-width: min(430px, calc(100vw - 32px)); padding: 11px 15px; border: 1px solid rgba(216, 255, 79, 0.26); border-radius: 8px; background: #151913; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); color: var(--text); font: 400 10px/1.5 var(--font-mono); letter-spacing: 0.015em; opacity: 0; pointer-events: none; transform: translate(-50%, 10px); transition: opacity 180ms ease, transform 180ms ease; }
+.preview-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.asset-panel.is-jump-target { border-color: rgba(216, 255, 79, 0.52); box-shadow: 0 0 0 1px rgba(216, 255, 79, 0.1), 0 18px 50px rgba(0, 0, 0, 0.22); }
+.asset-panel.is-jump-target .asset-count { color: var(--accent); }
+.rates-section.is-jump-target .rate-panel { border-color: rgba(216, 255, 79, 0.52); box-shadow: 0 0 25px rgba(216, 255, 79, 0.05); }
+[data-preview-page][hidden] { display: none !important; }
+@media (max-width: 680px) { .demo-banner { text-align: left; } }
+
+  </style>
+</head>
+<body data-preview>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="demo-banner" role="note">
+    <span class="demo-banner__tag">Preview</span>
+    <span>Static design preview — sample quotes and headlines. No live feeds are connected.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#markets" aria-label="TAPE — preview home">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 19V11M9 19V5M14 19V14M19 19V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-lockup">
+          <span class="brand-name">TAPE</span>
+          <span class="brand-tag">US market intelligence</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link is-active" href="#markets" data-page-link="markets" aria-current="page">
+          <span class="nav-num">01</span><span class="nav-label">Markets</span>
+        </a>
+        <a class="nav-link" href="#companies" data-page-link="companies">
+          <span class="nav-num">02</span><span class="nav-label">Companies</span>
+        </a>
+        <a class="nav-link" href="#sentiment" data-page-link="sentiment">
+          <span class="nav-num">03</span><span class="nav-label">Sentiment</span>
+        </a>
+        <a class="nav-link" href="#world" data-page-link="world">
+          <span class="nav-num">04</span><span class="nav-label">World</span>
+        </a>
+      </nav>
+
+      <div class="header-status" role="group" aria-label="New York market clock">
+        <span class="status-light" id="preview-header-light" aria-hidden="true"></span>
+        <span class="header-time" id="preview-header-clock">New York —</span>
+        <span class="header-market" id="preview-header-market">—</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="market-jump-bar" id="preview-market-jump">
+    <nav class="market-jump" aria-label="Jump to market sections">
+      <span class="market-jump__label">Jump to</span>
+      <a class="market-jump__link" href="#preview-rates">Rates <span>Yields</span></a>
+      <a class="market-jump__link" href="#preview-currencies">Currencies <span>FX</span></a>
+      <a class="market-jump__link" href="#preview-crypto">Crypto <span>Digital</span></a>
+      <a class="market-jump__link" href="#preview-futures">Futures <span>Risk</span></a>
+      <a class="market-jump__link" href="#preview-commodities">Commodities <span>Raw</span></a>
+    </nav>
+  </div>
+
+  <main id="main" class="page-shell">
+    <!-- =====================================================
+         MARKETS
+         ===================================================== -->
+    <section class="preview-page" data-preview-page="markets" id="markets">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-num">01</span><span>Market overview</span></div>
+          <h1>The market,<br>without the <em>noise.</em></h1>
+          <p class="hero-deck">A clean read across Wall Street, Europe, Asia and the Dutch AEX — plus rates, currencies, crypto, futures and commodities. Updated automatically.</p>
+        </div>
+
+        <aside class="session-card" aria-label="Wall Street session status">
+          <div class="session-top">
+            <span class="session-pill" id="preview-session-pill"><span class="session-dot" aria-hidden="true"></span><span id="preview-session-label">Checking session</span></span>
+            <span class="mono session-venue">NYSE</span>
+          </div>
+          <div class="session-clock" id="preview-ny-clock">--:--:--</div>
+          <div class="session-zone">New York · Eastern Time</div>
+          <div class="session-rule" aria-hidden="true"></div>
+          <div class="session-next">
+            <span>Next</span>
+            <strong id="preview-next-event">—</strong>
+          </div>
+        </aside>
+      </section>
+
+      <div class="feed-status-line">
+        <span class="live-mark" aria-hidden="true"></span>
+        <span>Static preview data</span>
+        <span class="status-sep" aria-hidden="true">/</span>
+        <span>Sample snapshot</span>
+      </div>
+
+      <div id="preview-market-board">
+
+        <section class="session-readout" aria-labelledby="preview-readout-title">
+          <div class="readout-copy">
+            <span class="kicker" id="preview-readout-title">The global read</span>
+            <h2 id="preview-market-summary">Reading the tape…</h2>
+            <div class="fact-row">
+              <div class="fact">
+                <span class="fact-label">Global leader</span>
+                <strong class="fact-value" id="preview-fact-leader">—</strong>
+              </div>
+              <div class="fact">
+                <span class="fact-label">Global laggard</span>
+                <strong class="fact-value" id="preview-fact-laggard">—</strong>
+              </div>
+              <div class="fact">
+                <span class="fact-label">Breadth</span>
+                <strong class="fact-value" id="preview-fact-breadth">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <aside class="data-note">
+            <span class="kicker">Data note</span>
+            <p>This is a frozen sample snapshot for design preview. The live dashboard sources market levels from Yahoo Finance, bond yields from CNBC / Tradeweb and SOFR from the Federal Reserve Bank of New York. The VIX is a volatility gauge and is excluded from the breadth read.</p>
+            <span class="data-note__stamp mono">Preview · sample data</span>
+          </aside>
+        </section>
+
+        <section class="market-section market-section--us" aria-labelledby="preview-us-title">
+          <div class="market-section-head">
+            <div>
+              <span class="kicker">US benchmarks</span>
+              <h2 id="preview-us-title">Wall Street.</h2>
+            </div>
+            <span class="section-meta" id="preview-us-meta">5 indexes · 1D move</span>
+          </div>
+          <section class="index-grid" id="preview-us-index-grid" aria-label="Major US stock indexes"></section>
+        </section>
+
+        <section class="market-section" aria-labelledby="preview-world-title">
+          <div class="market-section-head">
+            <div>
+              <span class="kicker">World benchmarks</span>
+              <h2 id="preview-world-title">Around the globe.</h2>
+            </div>
+            <span class="section-meta" id="preview-world-meta">12 indexes · incl. AEX</span>
+          </div>
+          <div class="world-index-grid" id="preview-world-index-grid" aria-label="Global stock indexes"></div>
+        </section>
+
+        <section class="rates-section" id="preview-rates" aria-labelledby="preview-rates-title">
+          <div class="market-section-head">
+            <div>
+              <span class="kicker">Rates &amp; yields</span>
+              <h2 id="preview-rates-title">The price of money.</h2>
+            </div>
+            <span class="section-meta">US curve · global 10Y</span>
+          </div>
+          <div class="rates-grid">
+            <article class="asset-panel rate-panel" data-preview-rate-group="us" aria-labelledby="preview-rate-title-us">
+              <header class="asset-panel__head">
+                <div><span class="asset-kicker">Curve</span><h3 id="preview-rate-title-us">US Treasury &amp; overnight</h3></div>
+                <span class="asset-count" data-preview-rate-count="us">—</span>
+              </header>
+              <div class="rate-list" data-preview-rate-list="us"></div>
+            </article>
+            <article class="asset-panel rate-panel" data-preview-rate-group="sovereign" aria-labelledby="preview-rate-title-sovereign">
+              <header class="asset-panel__head">
+                <div><span class="asset-kicker">Sovereign benchmarks</span><h3 id="preview-rate-title-sovereign">Global 10-year</h3></div>
+                <span class="asset-count" data-preview-rate-count="sovereign">—</span>
+              </header>
+              <div class="rate-list" data-preview-rate-list="sovereign"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="cross-asset" id="preview-cross-asset" aria-labelledby="preview-cross-title">
+          <div class="market-section-head">
+            <div>
+              <span class="kicker">Cross-asset</span>
+              <h2 id="preview-cross-title">Money in motion.</h2>
+            </div>
+            <span class="section-meta">FX · crypto · futures · commodities</span>
+          </div>
+
+          <div class="cross-grid">
+            <article class="asset-panel" id="preview-currencies" data-preview-asset-panel="currencies" aria-labelledby="preview-asset-title-currencies" tabindex="-1">
+              <header class="asset-panel__head">
+                <div><span class="asset-kicker">FX</span><h3 id="preview-asset-title-currencies">Currencies</h3></div>
+                <span class="asset-count" data-preview-asset-count="currencies">—</span>
+              </header>
+              <div class="asset-list" data-preview-asset-list="currencies"></div>
+            </article>
+            <article class="asset-panel" id="preview-crypto" data-preview-asset-panel="crypto" aria-labelledby="preview-asset-title-crypto" tabindex="-1">
+              <header class="asset-panel__head">
+                <div><span class="asset-kicker">Digital assets</span><h3 id="preview-asset-title-crypto">Crypto</h3></div>
+                <span class="asset-count" data-preview-asset-count="crypto">—</span>
+              </header>
+              <div class="asset-list" data-preview-asset-list="crypto"></div>
+            </article>
+            <article class="asset-panel" id="preview-futures" data-preview-asset-panel="futures" aria-labelledby="preview-asset-title-futures" tabindex="-1">
+              <header class="asset-panel__head">
+                <div><span class="asset-kicker">Equity &amp; rates</span><h3 id="preview-asset-title-futures">Futures</h3></div>
+                <span class="asset-count" data-preview-asset-count="futures">—</span>
+              </header>
+              <div class="asset-list" data-preview-asset-list="futures"></div>
+            </article>
+
+            <article class="asset-panel" id="preview-commodities" data-preview-asset-panel="commodities" aria-labelledby="preview-asset-title-commodities" tabindex="-1">
+              <header class="asset-panel__head">
+                <div><span class="asset-kicker">Energy, metals &amp; grains</span><h3 id="preview-asset-title-commodities">Commodities</h3></div>
+                <span class="asset-count" data-preview-asset-count="commodities">—</span>
+              </header>
+              <div class="asset-list" data-preview-asset-list="commodities"></div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         COMPANIES
+         ===================================================== -->
+    <section class="preview-page" data-preview-page="companies" id="companies" hidden>
+      <section class="page-hero page-hero--split">
+        <div class="page-hero__copy">
+          <div class="eyebrow"><span class="eyebrow-num">02</span><span>Company news</span></div>
+          <h1>What moves<br>the <em>ticker.</em></h1>
+          <p class="hero-deck">A live wire of headlines tied directly to US-listed public companies, condensed and ordered by time. Search the whole US market by ticker or company name.</p>
+        </div>
+
+        <aside class="scan-card brief-card" aria-label="Three stories to know">
+          <div class="scan-card__top">
+            <span class="kicker">Three things to know</span>
+            <span class="live-mark" aria-hidden="true"></span>
+          </div>
+          <ol class="brief-list" data-preview-brief="companies" aria-live="polite">
+            <li class="brief-empty">Reading the three key stories…</li>
+          </ol>
+          <div class="scan-auto brief-foot"><span><span data-total="companies">—</span> stories</span></div>
+        </aside>
+      </section>
+
+      <section class="search-panel" aria-label="Search company news">
+        <form class="search-form" id="preview-search-form" role="search" autocomplete="off" novalidate>
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <label class="sr-only" for="preview-company-query">Search by stock ticker or company name</label>
+          <input
+            id="preview-company-query"
+            type="search"
+            placeholder="Search a ticker or company — NVDA, Nvidia…"
+            inputmode="search"
+            spellcheck="false"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-controls="preview-suggestions"
+            aria-expanded="false"
+            maxlength="80"
+          >
+          <button class="search-submit" type="submit">
+            Search
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="search-suggestions" id="preview-suggestions" role="listbox" aria-label="Company suggestions" hidden></div>
+          <div class="search-empty" id="preview-search-empty" role="status" hidden>No US listing found. Press Search to try this ticker anyway.</div>
+        </form>
+
+        <div class="quick-searches">
+          <span>Try</span>
+          <button class="quick-chip" type="button" data-query="NVDA">NVDA</button>
+          <button class="quick-chip" type="button" data-query="AAPL">AAPL</button>
+          <button class="quick-chip" type="button" data-query="TSLA">TSLA</button>
+          <button class="quick-chip" type="button" data-query="Microsoft">Microsoft</button>
+          <button class="quick-chip" type="button" data-query="JPMorgan">JPMorgan</button>
+        </div>
+      </section>
+
+      <div class="result-banner" id="preview-search-result" hidden>
+        <div class="result-banner__copy">
+          <span class="kicker">Company search</span>
+          <strong id="preview-search-result-label">—</strong>
+        </div>
+        <button class="text-button" id="preview-clear-search" type="button">Clear search</button>
+      </div>
+
+      <div class="feed-toolbar">
+        <div class="feed-context">
+          <span class="feed-dot" aria-hidden="true"></span>
+          <span id="preview-company-label">US company wire</span>
+          <span class="feed-count" id="preview-company-count" aria-live="polite" aria-atomic="true">—</span>
+        </div>
+        <div class="feed-actions">
+          <span class="auto-label"><span class="auto-pulse" aria-hidden="true"></span>Static preview</span>
+          <button class="refresh-button" type="button" data-demo-refresh aria-label="Refresh preview" title="Reload the static preview">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.2 8.2A6.5 6.5 0 1 0 16 12.2M16.2 3.8v4.5h-4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="news-feed" id="preview-feed-companies" aria-busy="false"></div>
+
+      <div class="state-card state-card--quiet" data-empty="companies" hidden>
+        <span class="state-kicker">No match</span>
+        <h2>Nothing on the wire yet.</h2>
+        <p data-empty-text="companies">Try another ticker, a company name, or clear the search.</p>
+        <button class="button button--ghost" type="button" data-empty-action="companies">Clear search</button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SENTIMENT
+         ===================================================== -->
+    <section class="preview-page" data-preview-page="sentiment" id="sentiment" hidden>
+      <section class="page-hero page-hero--split">
+        <div class="page-hero__copy">
+          <div class="eyebrow"><span class="eyebrow-num">03</span><span>Market sentiment</span></div>
+          <h1>The bigger<br><em>picture.</em></h1>
+          <p class="hero-deck">What central banks, Wall Street institutions and governments are signaling — the macro forces behind the tape, condensed into a fast read.</p>
+        </div>
+
+        <aside class="scan-card brief-card" aria-label="Three stories to know">
+          <div class="scan-card__top">
+            <span class="kicker">Three things to know</span>
+            <span class="live-mark" aria-hidden="true"></span>
+          </div>
+          <ol class="brief-list" data-preview-brief="sentiment" aria-live="polite">
+            <li class="brief-empty">Reading the three key stories…</li>
+          </ol>
+          <div class="scan-auto brief-foot"><span><span data-total="sentiment">—</span> stories</span></div>
+        </aside>
+      </section>
+
+      <div class="filter-strip" id="preview-theme-filters" role="group" aria-label="Filter by theme">
+        <span class="filter-strip__label">Filter</span>
+        <button class="filter-chip is-active" type="button" data-filter="all" aria-pressed="true">All themes</button>
+        <button class="filter-chip" type="button" data-filter="Fed &amp; rates" aria-pressed="false">Fed &amp; rates</button>
+        <button class="filter-chip" type="button" data-filter="Banks" aria-pressed="false">Banks</button>
+        <button class="filter-chip" type="button" data-filter="Inflation" aria-pressed="false">Inflation</button>
+        <button class="filter-chip" type="button" data-filter="Government" aria-pressed="false">Government</button>
+      </div>
+
+      <div class="feed-toolbar">
+        <div class="feed-context">
+          <span class="feed-dot" aria-hidden="true"></span>
+          <span id="preview-sentiment-label">Macro &amp; policy wire</span>
+          <span class="feed-count" id="preview-sentiment-count" aria-live="polite" aria-atomic="true">—</span>
+        </div>
+        <div class="feed-actions">
+          <span class="auto-label"><span class="auto-pulse" aria-hidden="true"></span>Static preview</span>
+          <button class="refresh-button" type="button" data-demo-refresh aria-label="Refresh preview" title="Reload the static preview">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.2 8.2A6.5 6.5 0 1 0 16 12.2M16.2 3.8v4.5h-4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="news-feed" id="preview-feed-sentiment" aria-busy="false"></div>
+
+      <div class="state-card state-card--quiet" data-empty="sentiment" hidden>
+        <span class="state-kicker">No match</span>
+        <h2>Nothing under this theme.</h2>
+        <p data-empty-text="sentiment">Try another theme, or show all stories.</p>
+        <button class="button button--ghost" type="button" data-empty-action="sentiment">Show all themes</button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         WORLD
+         ===================================================== -->
+    <section class="preview-page" data-preview-page="world" id="world" hidden>
+      <section class="page-hero page-hero--split">
+        <div class="page-hero__copy">
+          <div class="eyebrow"><span class="eyebrow-num">04</span><span>World briefing</span></div>
+          <h1>The world,<br>in <em>context.</em></h1>
+          <p class="hero-deck">Globally important stories that can shape markets, supply chains and the geopolitical backdrop — brief, sourced and ordered by time.</p>
+        </div>
+
+        <aside class="scan-card brief-card" aria-label="Three stories to know">
+          <div class="scan-card__top">
+            <span class="kicker">Three things to know</span>
+            <span class="live-mark" aria-hidden="true"></span>
+          </div>
+          <ol class="brief-list" data-preview-brief="world" aria-live="polite">
+            <li class="brief-empty">Reading the three key stories…</li>
+          </ol>
+          <div class="scan-auto brief-foot"><span><span data-total="world">—</span> stories</span></div>
+        </aside>
+      </section>
+
+      <div class="feed-toolbar">
+        <div class="feed-context">
+          <span class="feed-dot" aria-hidden="true"></span>
+          <span id="preview-world-label">Global briefing</span>
+          <span class="feed-count" id="preview-world-count" aria-live="polite" aria-atomic="true">—</span>
+        </div>
+        <div class="feed-actions">
+          <span class="auto-label"><span class="auto-pulse" aria-hidden="true"></span>Static preview</span>
+          <button class="refresh-button" type="button" data-demo-refresh aria-label="Refresh preview" title="Reload the static preview">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.2 8.2A6.5 6.5 0 1 0 16 12.2M16.2 3.8v4.5h-4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="news-feed" id="preview-feed-world" aria-busy="false"></div>
+
+      <div class="state-card state-card--quiet" data-empty="world" hidden>
+        <span class="state-kicker">No stories</span>
+        <h2>Nothing to report yet.</h2>
+        <p data-empty-text="world">This sample snapshot has no world stories to show.</p>
+        <button class="button button--ghost" type="button" data-empty-action="world">Show all stories</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="preview-info">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="footer-wordmark">TAPE</span>
+        <p>One clean surface for the US market, its companies, the macro picture and the world around it.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="#markets">Markets</a>
+        <a href="#companies">Companies</a>
+        <a href="#sentiment">Sentiment</a>
+        <a href="#world">World</a>
+      </nav>
+      <div class="footer-meta">
+        <span class="mono">STATIC PREVIEW</span>
+        <span id="preview-year">2026</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Sample data only · no live feeds are connected</span>
+      <span>Full version: Node dashboard with live RSS and Yahoo Finance</span>
+    </div>
+  </footer>
+
+  <div class="preview-toast" id="preview-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const DATA = {"market":{"indices":[{"symbol":"^GSPC","name":"S&P 500","code":"SPX","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":6128.42,"previousClose":6090.66,"change":37.76,"changePercent":0.62,"spark":[6059.09,6065.39,6077.37,6088.06,6117.75,6124.66,6098.04,6104.39,6116.37,6116.88,6119.54,6148.71,6146.99,6163.56,6180.98,6160.21,6140.83,6128.65,6125.2,6120.41,6130.51,6107.63,6118.76,6128.42],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^IXIC","name":"Nasdaq Composite","code":"COMP","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":20041.77,"previousClose":19855.13,"change":186.64,"changePercent":0.94,"spark":[19556.3,19428.63,19498.83,19454.92,19417.69,19342.56,19370.84,19551.67,19689.4,19541.39,19638,19560.54,19441.12,19632.38,19774.38,19788.79,19897.18,19765.31,19772.86,19850.93,20044.33,19967.5,20112.65,20041.77],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^DJI","name":"Dow Jones Industrial Average","code":"DJI","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":44271.15,"previousClose":44147.54,"change":123.61,"changePercent":0.28,"spark":[43921.86,44128.14,43906.88,43999.98,43854.82,43881.48,43727.18,43915.9,43965,43951.26,43983.08,44101.09,43966.31,44062.17,44238.56,44396.43,44590.05,44455.71,44488.5,44588.85,44401.39,44377.88,44212.18,44271.15],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^RUT","name":"Russell 2000","code":"RUT","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":2381.64,"previousClose":2390.01,"change":-8.37,"changePercent":-0.35,"spark":[2351.29,2360.31,2340.63,2355.07,2336.19,2334.35,2315.25,2322.36,2320.71,2334.69,2337.19,2350.94,2356.84,2366.46,2381.92,2381.94,2365.25,2374.94,2355.9,2353.82,2350.58,2364.73,2373.28,2381.64],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^VIX","name":"VIX","code":"VIX","region":"United States","decimals":2,"excludeFromBreadth":true,"kind":"index","group":"us","groupLabel":"United States","price":17.86,"previousClose":17.3,"change":0.56,"changePercent":3.21,"spark":[16.98,17.16,17.1,16.97,16.83,17.02,16.97,16.96,17.36,17.15,17.05,17.3,17.28,17.43,17.54,17.43,17.53,17.68,17.9,17.95,18.08,18.07,17.89,17.86],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^AEX","name":"AEX","code":"AEX","region":"Netherlands","decimals":2,"kind":"index","group":"netherlands","groupLabel":"Netherlands","price":915.42,"previousClose":908.97,"change":6.45,"changePercent":0.71,"spark":[909.64,909.77,911.43,911.86,910.8,914.51,915.58,915.3,918.31,915.29,917.33,916.59,920.98,919.75,917.48,916.99,919.86,916.05,914.84,916.08,918.07,917.7,914.12,915.42],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^FTSE","name":"FTSE 100","code":"FTSE","region":"United Kingdom","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":8471.2,"previousClose":8452.6,"change":18.6,"changePercent":0.22,"spark":[8430.59,8400.04,8407.02,8420.18,8417.42,8386.84,8359.44,8372.37,8354.09,8346.45,8381.66,8396.24,8397.83,8399.75,8425.64,8426.03,8462.69,8457.43,8469.98,8471.66,8489.17,8453.82,8460.05,8471.2],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^GDAXI","name":"DAX","code":"DAX","region":"Germany","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":24102.5,"previousClose":24145.96,"change":-43.46,"changePercent":-0.18,"spark":[23834.22,24013.62,24112,24090.47,24247.33,24176.37,24037.29,23948.14,23880.63,23818.07,23746.4,23672.01,23683.48,23613.95,23723.85,23807.14,23862.63,23851.97,24024.69,23958.09,23869.34,23979.96,23954.13,24102.5],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^FCHI","name":"CAC 40","code":"CAC","region":"France","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":8124.7,"previousClose":8096.36,"change":28.34,"changePercent":0.35,"spark":[8071.86,8052.6,8063.82,8076.34,8097.22,8088.98,8065,8055.17,8024.02,8067.46,8072.28,8109.28,8116.19,8117.1,8080.02,8112.07,8135.94,8147.91,8146.94,8145.7,8120.9,8124.49,8160.64,8124.7],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^STOXX50E","name":"Euro Stoxx 50","code":"SX5E","region":"Eurozone","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":5732.4,"previousClose":5708.99,"change":23.41,"changePercent":0.41,"spark":[5703.7,5682.26,5707.34,5724.59,5703.61,5676.48,5704.44,5723.5,5750.32,5731.08,5747.86,5746.37,5723.92,5741.53,5738.36,5719.98,5695.02,5725.36,5697.39,5724.1,5695.03,5720.69,5748.15,5732.4],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^N225","name":"Nikkei 225","code":"N225","region":"Japan","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":40211.3,"previousClose":40462.17,"change":-250.87,"changePercent":-0.62,"spark":[40174.35,39987.79,40195.28,40214.19,40093.38,40077.31,39958.52,39983.11,39774.4,39575.6,39746.93,39868.84,40132.56,39808.2,40078.48,40068.49,40211.02,40239.48,40322.84,40462.46,40373.35,40226.08,40335.2,40211.3],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^HSI","name":"Hang Seng","code":"HSI","region":"Hong Kong","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":19874.2,"previousClose":20099.31,"change":-225.11,"changePercent":-1.12,"spark":[19746.16,19888.31,19933.31,20023.06,19999.56,20111.33,20177.02,20408.03,20314.75,20155.56,20132.86,20288.46,20268.01,20459.71,20476.35,20331.44,20166.57,20158.18,19981.84,19878.77,20016.87,19946.3,19784.88,19874.2],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"000001.SS","name":"Shanghai Composite","code":"SSE","region":"China","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":3320.8,"previousClose":3304.94,"change":15.86,"changePercent":0.48,"spark":[3276.41,3301.29,3288.8,3310.82,3307.13,3298.21,3301.54,3284.28,3299.69,3288.05,3271.87,3257.56,3249.6,3254.97,3253.57,3238.26,3238.72,3249.64,3266.76,3275.42,3295.64,3305.7,3311.26,3320.8],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^AXJO","name":"S&P/ASX 200","code":"ASX","region":"Australia","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":8621.4,"previousClose":8607.63,"change":13.77,"changePercent":0.16,"spark":[8609.64,8603.83,8627.21,8634.07,8681.32,8673.53,8650.8,8691.05,8666.98,8659.25,8626.57,8638.72,8677.99,8684.85,8653.01,8641.98,8606.84,8631.05,8610.97,8602.58,8596.52,8630.81,8606.94,8621.4],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^BSESN","name":"S&P BSE Sensex","code":"SENSEX","region":"India","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":81245.6,"previousClose":81441.06,"change":-195.46,"changePercent":-0.24,"spark":[81364.2,81729.97,81855.55,81463.33,81268.76,81278.46,81334.85,80891.94,80791.87,81105.14,81011.85,80552.56,80276.44,80201.07,79947.15,79971.96,80481.37,80175.77,79874.06,80111.64,80522.83,80665.36,80960.2,81245.6],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^GSPTSE","name":"S&P/TSX Composite","code":"TSX","region":"Canada","decimals":2,"kind":"index","group":"americas","groupLabel":"Americas","price":25874.3,"previousClose":25825.23,"change":49.07,"changePercent":0.19,"spark":[25736.69,25775.75,25752.96,25697.12,25667.5,25557.61,25541.21,25587.96,25651.14,25703.4,25771.47,25764.51,25802.21,25728.41,25724.32,25649,25604.81,25712.93,25642.65,25591.46,25659.51,25759.73,25811.2,25874.3],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^BVSP","name":"Bovespa","code":"IBOV","region":"Brazil","decimals":2,"kind":"index","group":"americas","groupLabel":"Americas","price":137842,"previousClose":136666.67,"change":1175.33,"changePercent":0.86,"spark":[134680.1,135740.31,136558.04,136440.37,137032.82,136847.36,137205.36,136839.36,136830.56,137865.29,138308.8,138196.19,138952.66,139077.61,138501.85,138265.29,138265.57,138156.42,138207.76,138872.32,137892.16,137039.9,137568.58,137842],"asOf":"2026-12-15T12:30:42.882Z"}],"groups":[{"id":"us","label":"United States","kicker":"US benchmarks","items":[{"symbol":"^GSPC","name":"S&P 500","code":"SPX","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":6128.42,"previousClose":6090.66,"change":37.76,"changePercent":0.62,"spark":[6059.09,6065.39,6077.37,6088.06,6117.75,6124.66,6098.04,6104.39,6116.37,6116.88,6119.54,6148.71,6146.99,6163.56,6180.98,6160.21,6140.83,6128.65,6125.2,6120.41,6130.51,6107.63,6118.76,6128.42],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^IXIC","name":"Nasdaq Composite","code":"COMP","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":20041.77,"previousClose":19855.13,"change":186.64,"changePercent":0.94,"spark":[19556.3,19428.63,19498.83,19454.92,19417.69,19342.56,19370.84,19551.67,19689.4,19541.39,19638,19560.54,19441.12,19632.38,19774.38,19788.79,19897.18,19765.31,19772.86,19850.93,20044.33,19967.5,20112.65,20041.77],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^DJI","name":"Dow Jones Industrial Average","code":"DJI","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":44271.15,"previousClose":44147.54,"change":123.61,"changePercent":0.28,"spark":[43921.86,44128.14,43906.88,43999.98,43854.82,43881.48,43727.18,43915.9,43965,43951.26,43983.08,44101.09,43966.31,44062.17,44238.56,44396.43,44590.05,44455.71,44488.5,44588.85,44401.39,44377.88,44212.18,44271.15],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^RUT","name":"Russell 2000","code":"RUT","region":"United States","decimals":2,"kind":"index","group":"us","groupLabel":"United States","price":2381.64,"previousClose":2390.01,"change":-8.37,"changePercent":-0.35,"spark":[2351.29,2360.31,2340.63,2355.07,2336.19,2334.35,2315.25,2322.36,2320.71,2334.69,2337.19,2350.94,2356.84,2366.46,2381.92,2381.94,2365.25,2374.94,2355.9,2353.82,2350.58,2364.73,2373.28,2381.64],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^VIX","name":"VIX","code":"VIX","region":"United States","decimals":2,"excludeFromBreadth":true,"kind":"index","group":"us","groupLabel":"United States","price":17.86,"previousClose":17.3,"change":0.56,"changePercent":3.21,"spark":[16.98,17.16,17.1,16.97,16.83,17.02,16.97,16.96,17.36,17.15,17.05,17.3,17.28,17.43,17.54,17.43,17.53,17.68,17.9,17.95,18.08,18.07,17.89,17.86],"asOf":"2026-12-15T12:30:42.882Z"}]},{"id":"netherlands","label":"Netherlands","kicker":"Dutch benchmark","items":[{"symbol":"^AEX","name":"AEX","code":"AEX","region":"Netherlands","decimals":2,"kind":"index","group":"netherlands","groupLabel":"Netherlands","price":915.42,"previousClose":908.97,"change":6.45,"changePercent":0.71,"spark":[909.64,909.77,911.43,911.86,910.8,914.51,915.58,915.3,918.31,915.29,917.33,916.59,920.98,919.75,917.48,916.99,919.86,916.05,914.84,916.08,918.07,917.7,914.12,915.42],"asOf":"2026-12-15T12:30:42.882Z"}]},{"id":"europe","label":"Europe","kicker":"European benchmarks","items":[{"symbol":"^FTSE","name":"FTSE 100","code":"FTSE","region":"United Kingdom","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":8471.2,"previousClose":8452.6,"change":18.6,"changePercent":0.22,"spark":[8430.59,8400.04,8407.02,8420.18,8417.42,8386.84,8359.44,8372.37,8354.09,8346.45,8381.66,8396.24,8397.83,8399.75,8425.64,8426.03,8462.69,8457.43,8469.98,8471.66,8489.17,8453.82,8460.05,8471.2],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^GDAXI","name":"DAX","code":"DAX","region":"Germany","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":24102.5,"previousClose":24145.96,"change":-43.46,"changePercent":-0.18,"spark":[23834.22,24013.62,24112,24090.47,24247.33,24176.37,24037.29,23948.14,23880.63,23818.07,23746.4,23672.01,23683.48,23613.95,23723.85,23807.14,23862.63,23851.97,24024.69,23958.09,23869.34,23979.96,23954.13,24102.5],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^FCHI","name":"CAC 40","code":"CAC","region":"France","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":8124.7,"previousClose":8096.36,"change":28.34,"changePercent":0.35,"spark":[8071.86,8052.6,8063.82,8076.34,8097.22,8088.98,8065,8055.17,8024.02,8067.46,8072.28,8109.28,8116.19,8117.1,8080.02,8112.07,8135.94,8147.91,8146.94,8145.7,8120.9,8124.49,8160.64,8124.7],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^STOXX50E","name":"Euro Stoxx 50","code":"SX5E","region":"Eurozone","decimals":2,"kind":"index","group":"europe","groupLabel":"Europe","price":5732.4,"previousClose":5708.99,"change":23.41,"changePercent":0.41,"spark":[5703.7,5682.26,5707.34,5724.59,5703.61,5676.48,5704.44,5723.5,5750.32,5731.08,5747.86,5746.37,5723.92,5741.53,5738.36,5719.98,5695.02,5725.36,5697.39,5724.1,5695.03,5720.69,5748.15,5732.4],"asOf":"2026-12-15T12:30:42.882Z"}]},{"id":"asia","label":"Asia-Pacific","kicker":"Asia-Pacific benchmarks","items":[{"symbol":"^N225","name":"Nikkei 225","code":"N225","region":"Japan","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":40211.3,"previousClose":40462.17,"change":-250.87,"changePercent":-0.62,"spark":[40174.35,39987.79,40195.28,40214.19,40093.38,40077.31,39958.52,39983.11,39774.4,39575.6,39746.93,39868.84,40132.56,39808.2,40078.48,40068.49,40211.02,40239.48,40322.84,40462.46,40373.35,40226.08,40335.2,40211.3],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^HSI","name":"Hang Seng","code":"HSI","region":"Hong Kong","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":19874.2,"previousClose":20099.31,"change":-225.11,"changePercent":-1.12,"spark":[19746.16,19888.31,19933.31,20023.06,19999.56,20111.33,20177.02,20408.03,20314.75,20155.56,20132.86,20288.46,20268.01,20459.71,20476.35,20331.44,20166.57,20158.18,19981.84,19878.77,20016.87,19946.3,19784.88,19874.2],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"000001.SS","name":"Shanghai Composite","code":"SSE","region":"China","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":3320.8,"previousClose":3304.94,"change":15.86,"changePercent":0.48,"spark":[3276.41,3301.29,3288.8,3310.82,3307.13,3298.21,3301.54,3284.28,3299.69,3288.05,3271.87,3257.56,3249.6,3254.97,3253.57,3238.26,3238.72,3249.64,3266.76,3275.42,3295.64,3305.7,3311.26,3320.8],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^AXJO","name":"S&P/ASX 200","code":"ASX","region":"Australia","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":8621.4,"previousClose":8607.63,"change":13.77,"changePercent":0.16,"spark":[8609.64,8603.83,8627.21,8634.07,8681.32,8673.53,8650.8,8691.05,8666.98,8659.25,8626.57,8638.72,8677.99,8684.85,8653.01,8641.98,8606.84,8631.05,8610.97,8602.58,8596.52,8630.81,8606.94,8621.4],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^BSESN","name":"S&P BSE Sensex","code":"SENSEX","region":"India","decimals":2,"kind":"index","group":"asia","groupLabel":"Asia-Pacific","price":81245.6,"previousClose":81441.06,"change":-195.46,"changePercent":-0.24,"spark":[81364.2,81729.97,81855.55,81463.33,81268.76,81278.46,81334.85,80891.94,80791.87,81105.14,81011.85,80552.56,80276.44,80201.07,79947.15,79971.96,80481.37,80175.77,79874.06,80111.64,80522.83,80665.36,80960.2,81245.6],"asOf":"2026-12-15T12:30:42.882Z"}]},{"id":"americas","label":"Americas","kicker":"Americas benchmarks","items":[{"symbol":"^GSPTSE","name":"S&P/TSX Composite","code":"TSX","region":"Canada","decimals":2,"kind":"index","group":"americas","groupLabel":"Americas","price":25874.3,"previousClose":25825.23,"change":49.07,"changePercent":0.19,"spark":[25736.69,25775.75,25752.96,25697.12,25667.5,25557.61,25541.21,25587.96,25651.14,25703.4,25771.47,25764.51,25802.21,25728.41,25724.32,25649,25604.81,25712.93,25642.65,25591.46,25659.51,25759.73,25811.2,25874.3],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"^BVSP","name":"Bovespa","code":"IBOV","region":"Brazil","decimals":2,"kind":"index","group":"americas","groupLabel":"Americas","price":137842,"previousClose":136666.67,"change":1175.33,"changePercent":0.86,"spark":[134680.1,135740.31,136558.04,136440.37,137032.82,136847.36,137205.36,136839.36,136830.56,137865.29,138308.8,138196.19,138952.66,139077.61,138501.85,138265.29,138265.57,138156.42,138207.76,138872.32,137892.16,137039.9,137568.58,137842],"asOf":"2026-12-15T12:30:42.882Z"}]}],"crossAsset":[{"id":"currencies","label":"Currencies","kicker":"FX","items":[{"symbol":"DX-Y.NYB","name":"US dollar index","code":"DXY","decimals":2,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":99.42,"previousClose":99.24,"change":0.18,"changePercent":0.18,"spark":[98.98,99.22,99.12,99.01,98.97,99.17,99.05,99.07,98.97,99.14,99.03,99.14,99.29,99.31,99.43,99.55,99.45,99.51,99.47,99.59,99.47,99.46,99.5,99.42],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"EURUSD=X","name":"Euro / US dollar","code":"EUR/USD","decimals":4,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":1.1642,"previousClose":1.1618,"change":0.0024,"changePercent":0.21,"spark":[1.161,1.1607,1.1591,1.158,1.1589,1.1581,1.1584,1.1589,1.1589,1.1576,1.16,1.16,1.1623,1.1618,1.1612,1.1626,1.1628,1.1625,1.1617,1.1637,1.163,1.1657,1.1656,1.1642],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"JPY=X","name":"US dollar / Japanese yen","code":"USD/JPY","decimals":2,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":155.62,"previousClose":155.82,"change":-0.2,"changePercent":-0.13,"spark":[155.49,155.36,155.55,155.38,155.48,155.69,155.79,155.5,155.71,155.88,155.77,155.54,155.36,155.33,155.5,155.42,155.41,155.58,155.83,155.79,155.7,156,155.78,155.62],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"GBPUSD=X","name":"British pound / US dollar","code":"GBP/USD","decimals":4,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":1.3321,"previousClose":1.3309,"change":0.0012,"changePercent":0.09,"spark":[1.328,1.3277,1.3293,1.3312,1.331,1.3333,1.3327,1.335,1.3331,1.3334,1.3327,1.332,1.3326,1.3312,1.3318,1.3322,1.3297,1.3284,1.3309,1.3317,1.3337,1.3329,1.3311,1.3321],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"CHF=X","name":"US dollar / Swiss franc","code":"USD/CHF","decimals":4,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":0.8045,"previousClose":0.8051,"change":-0.0006,"changePercent":-0.07,"spark":[0.8031,0.8022,0.8017,0.8018,0.8032,0.8036,0.8038,0.8034,0.8024,0.8041,0.8042,0.8038,0.8035,0.803,0.8023,0.8027,0.8043,0.8036,0.8035,0.805,0.8041,0.8032,0.8044,0.8045],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"AUDUSD=X","name":"Australian dollar / US dollar","code":"AUD/USD","decimals":4,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":0.6612,"previousClose":0.6596,"change":0.0016,"changePercent":0.25,"spark":[0.6578,0.659,0.66,0.6614,0.6614,0.6613,0.662,0.6616,0.6617,0.6606,0.6598,0.6593,0.659,0.6597,0.6595,0.6588,0.66,0.6603,0.6606,0.6603,0.6596,0.6599,0.6608,0.6612],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"CAD=X","name":"US dollar / Canadian dollar","code":"USD/CAD","decimals":4,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":1.3782,"previousClose":1.3767,"change":0.0015,"changePercent":0.11,"spark":[1.3734,1.3725,1.3708,1.3718,1.3741,1.3736,1.372,1.3735,1.3731,1.3748,1.3779,1.3778,1.3778,1.3783,1.3775,1.3774,1.3762,1.3742,1.3744,1.3762,1.3755,1.3756,1.3768,1.3782],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"CNY=X","name":"US dollar / yuan (RMB)","code":"USD/CNY","decimals":4,"kind":"currencies","group":"currencies","groupLabel":"Currencies","price":7.0842,"previousClose":7.0785,"change":0.0057,"changePercent":0.08,"spark":[7.0583,7.0509,7.0584,7.0593,7.0658,7.0749,7.0813,7.0868,7.0978,7.0901,7.101,7.0949,7.082,7.0721,7.0834,7.0944,7.1012,7.0893,7.0982,7.09,7.0864,7.0891,7.089,7.0842],"asOf":"2026-12-15T12:30:42.882Z"}]},{"id":"crypto","label":"Crypto","kicker":"Digital assets","items":[{"symbol":"BTC-USD","name":"Bitcoin","code":"BTC","decimals":2,"pricePrefix":"$","kind":"crypto","group":"crypto","groupLabel":"Crypto","price":92341.5,"previousClose":90406.79,"change":1934.71,"changePercent":2.14,"spark":[89207.18,90052.52,89767.47,90220.48,89509.47,89377.64,88872.31,88247.5,87585.92,87154.51,88449.85,88029.69,88013.2,87491.01,86879.22,88028.44,87835.46,88787.39,88079.85,89121.6,90399.4,90222.84,91539.55,92341.5],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"ETH-USD","name":"Ethereum","code":"ETH","decimals":2,"pricePrefix":"$","kind":"crypto","group":"crypto","groupLabel":"Crypto","price":3128.4,"previousClose":3094.97,"change":33.43,"changePercent":1.08,"spark":[3093.83,3154.85,3136.29,3163.04,3122.64,3101.42,3065.62,3072.71,3051.7,3019.76,3018.22,3072,3132.51,3099.11,3131.08,3096.16,3129.88,3188.32,3184.3,3180.08,3175.66,3134.55,3168.67,3128.4],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"SOL-USD","name":"Solana","code":"SOL","decimals":2,"pricePrefix":"$","kind":"crypto","group":"crypto","groupLabel":"Crypto","price":188.62,"previousClose":190.03,"change":-1.41,"changePercent":-0.74,"spark":[181.76,184.5,181.68,182.85,178.99,180.83,176.39,178.75,180.44,181.49,183.61,182.18,184.15,185.02,182.37,184.68,182.58,183.21,186.56,188.68,185.75,185.3,188.95,188.62],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"XRP-USD","name":"XRP","code":"XRP","decimals":4,"pricePrefix":"$","kind":"crypto","group":"crypto","groupLabel":"Crypto","price":2.3124,"previousClose":2.2913,"change":0.0211,"changePercent":0.92,"spark":[2.2596,2.3049,2.324,2.346,2.3399,2.3247,2.3491,2.3255,2.3521,2.3395,2.3496,2.3493,2.3225,2.2943,2.2633,2.2335,2.2404,2.251,2.2938,2.2967,2.3271,2.2897,2.2823,2.3124],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"BNB-USD","name":"BNB","code":"BNB","decimals":2,"pricePrefix":"$","kind":"crypto","group":"crypto","groupLabel":"Crypto","price":642.18,"previousClose":639.56,"change":2.62,"changePercent":0.41,"spark":[627.32,628.2,635.48,636.03,626.53,622.98,614.42,617.51,626.67,630.71,639.01,640.42,630.3,639.93,649.88,660.05,659.26,656.76,664.81,655.94,648.6,642.08,646.54,642.18],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"DOGE-USD","name":"Dogecoin","code":"DOGE","decimals":4,"pricePrefix":"$","kind":"crypto","group":"crypto","groupLabel":"Crypto","price":0.1642,"previousClose":0.1663,"change":-0.0021,"changePercent":-1.24,"spark":[0.1581,0.1579,0.1581,0.1586,0.1617,0.1602,0.162,0.1639,0.1595,0.16,0.1635,0.1663,0.1621,0.1645,0.1643,0.1644,0.1664,0.1625,0.1621,0.1625,0.1638,0.1602,0.1637,0.1642],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"ADA-USD","name":"Cardano","code":"ADA","decimals":4,"pricePrefix":"$","kind":"crypto","group":"crypto","groupLabel":"Crypto","price":0.5481,"previousClose":0.5447,"change":0.0034,"changePercent":0.63,"spark":[0.5404,0.5348,0.5409,0.5314,0.534,0.5412,0.5382,0.5335,0.5426,0.5351,0.5379,0.5326,0.5347,0.5395,0.5404,0.5473,0.539,0.5443,0.5373,0.5301,0.5229,0.5332,0.5411,0.5481],"asOf":"2026-12-15T12:30:42.882Z"}]},{"id":"futures","label":"Futures","kicker":"Equity & rates","items":[{"symbol":"ES=F","name":"S&P 500 futures","code":"ES","decimals":2,"kind":"futures","group":"futures","groupLabel":"Futures","price":6184.25,"previousClose":6163.29,"change":20.96,"changePercent":0.34,"spark":[6110.33,6129.9,6140.25,6155.02,6164.38,6158.98,6181.68,6174,6166.82,6156.54,6162.22,6141.39,6126.76,6109.6,6136.26,6131.97,6126.64,6115.02,6144.28,6175.62,6167.07,6162.89,6191.31,6184.25],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"NQ=F","name":"Nasdaq 100 futures","code":"NQ","decimals":2,"kind":"futures","group":"futures","groupLabel":"Futures","price":21980.5,"previousClose":21866.79,"change":113.71,"changePercent":0.52,"spark":[21792.56,21648.2,21692.17,21847.48,21854.04,21963.72,21837.04,21946.29,21895.34,21939.35,21797.06,21712.4,21818.52,21806.63,21725.69,21641.35,21593.44,21557.77,21669.54,21745.19,21753.43,21812.73,21964.49,21980.5],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"YM=F","name":"Dow futures","code":"YM","decimals":2,"kind":"futures","group":"futures","groupLabel":"Futures","price":44510,"previousClose":44430.03,"change":79.97,"changePercent":0.18,"spark":[44075.62,43963.75,44100.04,44290.65,44492.2,44358.63,44362.23,44183.1,44050.27,43898.37,43776.48,43717.19,43754.31,43920.91,43997.76,43898.94,44094.41,44259.06,44443.5,44597.97,44499.54,44651.06,44696.81,44510],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"RTY=F","name":"Russell 2000 futures","code":"RTY","decimals":2,"kind":"futures","group":"futures","groupLabel":"Futures","price":2395.4,"previousClose":2398.28,"change":-2.88,"changePercent":-0.12,"spark":[2394.7,2394.35,2397.33,2388.98,2401.4,2399.9,2414.68,2419.84,2432.92,2426.16,2414.09,2396.86,2409.76,2415.38,2400.06,2408.75,2412.77,2402.8,2399.19,2397.38,2407.49,2405.82,2403.66,2395.4],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"ZN=F","name":"10-year T-note","code":"ZN","decimals":3,"kind":"futures","group":"futures","groupLabel":"Futures","price":112.34,"previousClose":112.217,"change":0.123,"changePercent":0.11,"spark":[111.974,112.142,112.439,112.539,112.74,112.929,112.82,112.579,112.357,112.452,112.58,112.443,112.467,112.194,112.383,112.558,112.561,112.477,112.233,112.464,112.44,112.319,112.577,112.34],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"ZB=F","name":"30-year T-bond","code":"ZB","decimals":3,"kind":"futures","group":"futures","groupLabel":"Futures","price":118.52,"previousClose":118.425,"change":0.095,"changePercent":0.08,"spark":[118.117,118.444,118.365,118.261,118.618,118.378,118.555,118.309,118.149,117.926,118.103,117.976,117.899,118.056,117.725,117.814,118.024,118.172,118.449,118.626,118.847,118.598,118.81,118.52],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"VX=F","name":"VIX futures","code":"VX","decimals":2,"kind":"futures","group":"futures","groupLabel":"Futures","price":18.42,"previousClose":18.86,"change":-0.44,"changePercent":-2.31,"spark":[18.37,18.21,18.36,18.6,18.37,18.47,18.24,18.4,18.07,18.33,18.35,18.47,18.17,18.18,18.22,17.92,17.75,18.02,18.26,18.35,18.51,18.25,18.35,18.42],"asOf":"2026-12-15T12:30:42.882Z"}]},{"id":"commodities","label":"Commodities","kicker":"Energy, metals & grains","items":[{"symbol":"CL=F","name":"WTI crude oil","code":"CL","decimals":2,"pricePrefix":"$","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":68.42,"previousClose":68.86,"change":-0.44,"changePercent":-0.64,"spark":[67.62,67.46,67.5,67.06,67.29,66.92,67.62,67.89,68.36,68.76,68.56,68.6,68.01,67.59,68.23,68.96,68.83,69.03,68.69,68.98,68.94,68.22,68.11,68.42],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"BZ=F","name":"Brent crude oil","code":"BZ","decimals":2,"pricePrefix":"$","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":72.18,"previousClose":72.6,"change":-0.42,"changePercent":-0.58,"spark":[71.17,71.06,71.22,71.13,71.36,72.01,71.89,71.82,72.31,72.81,72.78,72.63,72.25,71.93,71.47,71.86,71.94,71.9,71.64,71.97,72.14,72.74,72.04,72.18],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"NG=F","name":"Natural gas","code":"NG","decimals":3,"pricePrefix":"$","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":3.842,"previousClose":3.795,"change":0.047,"changePercent":1.24,"spark":[3.67,3.653,3.704,3.64,3.652,3.643,3.669,3.719,3.716,3.694,3.666,3.722,3.684,3.7,3.646,3.68,3.615,3.68,3.711,3.664,3.736,3.808,3.783,3.842],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"GC=F","name":"Gold","code":"GC","decimals":2,"pricePrefix":"$","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":4218.7,"previousClose":4183.97,"change":34.73,"changePercent":0.83,"spark":[4162.77,4178.3,4176.07,4194.63,4180.74,4177.68,4188.06,4188.86,4171.96,4174.64,4197.53,4215.83,4220.96,4241.21,4220.8,4209.18,4208.39,4181.77,4187.11,4201.65,4210.52,4205.51,4198.48,4218.7],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"SI=F","name":"Silver","code":"SI","decimals":2,"pricePrefix":"$","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":53.24,"previousClose":52.47,"change":0.77,"changePercent":1.46,"spark":[51.7,52.3,52.51,53.1,52.79,52.87,52.45,52.01,51.55,51.9,51.78,52.42,52.46,53.09,52.65,53.04,53.55,53.31,52.93,52.73,52.62,52.41,52.69,53.24],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"HG=F","name":"Copper","code":"HG","decimals":3,"pricePrefix":"$","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":5.184,"previousClose":5.201,"change":-0.017,"changePercent":-0.32,"spark":[5.131,5.115,5.121,5.085,5.056,5.055,5.034,5.056,5.029,5.053,5.08,5.086,5.132,5.146,5.165,5.205,5.167,5.156,5.146,5.176,5.198,5.195,5.22,5.184],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"ZC=F","name":"Corn","code":"ZC","decimals":2,"pricePrefix":"¢","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":442.25,"previousClose":440.18,"change":2.07,"changePercent":0.47,"spark":[437.12,436.57,438.99,438.17,435.67,439.08,438.69,437.84,437.44,434.42,436.51,439.12,438.47,438.43,439.06,438.6,439.96,439.34,439.34,442.86,444.31,443.05,442.42,442.25],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"TIO=F","name":"Iron ore","code":"TIO","decimals":2,"pricePrefix":"$","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":103.45,"previousClose":102.61,"change":0.84,"changePercent":0.82,"spark":[101.3,101.15,100.77,101.64,102.21,102.36,102.37,101.92,102.96,102.76,102.76,102.53,103.48,103.28,102.62,103.5,104.14,104.57,104.37,104.01,103.67,103.65,103.62,103.45],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"ZS=F","name":"Soybeans","code":"ZS","decimals":2,"pricePrefix":"¢","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":1312.5,"previousClose":1321.49,"change":-8.99,"changePercent":-0.68,"spark":[1307.45,1316.81,1316.9,1314.85,1307.01,1308.03,1301.47,1301.94,1303.94,1298.41,1300.38,1306.5,1300.12,1290.09,1298.74,1307.53,1307.06,1312.67,1319.56,1328.44,1335.6,1329.24,1318.36,1312.5],"asOf":"2026-12-15T12:30:42.882Z"},{"symbol":"KC=F","name":"Coffee","code":"KC","decimals":2,"pricePrefix":"¢","kind":"commodities","group":"commodities","groupLabel":"Commodities","price":385.4,"previousClose":381.02,"change":4.38,"changePercent":1.15,"spark":[378.06,379.09,383.72,379.62,379.84,381.42,383.46,386.05,384.74,382.09,379.89,380.47,383.09,386.14,384.32,384.16,381.57,385.47,382.75,382.87,380.99,383,387.8,385.4],"asOf":"2026-12-15T12:30:42.882Z"}]}],"rates":[{"id":"us","label":"US Treasury & overnight","kicker":"Curve","items":[{"symbol":"US2Y","group":"us","name":"US 2-year Treasury","code":"2Y","country":"United States","decimals":3,"kind":"yield","yield":4.725,"previous":4.736,"change":-0.011,"changeBp":-1.1,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"},{"symbol":"US10Y","group":"us","name":"US 10-year Treasury","code":"10Y","country":"United States","decimals":3,"kind":"yield","yield":4.869,"previous":4.859,"change":0.01,"changeBp":1,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"},{"symbol":"US30Y","group":"us","name":"US 30-year Treasury","code":"30Y","country":"United States","decimals":3,"kind":"yield","yield":5.258,"previous":5.242,"change":0.016,"changeBp":1.6,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"},{"symbol":"SOFR","group":"us","name":"US overnight rate (SOFR)","code":"SOFR","country":"United States","decimals":2,"kind":"yield","yield":4.13,"previous":4.15,"change":-0.02,"changeBp":-2,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"}]},{"id":"sovereign","label":"Global 10-year","kicker":"Sovereign benchmarks","items":[{"symbol":"GB10Y","group":"sovereign","name":"UK 10-year gilt","code":"UK 10Y","country":"United Kingdom","decimals":3,"kind":"yield","yield":4.992,"previous":4.99,"change":0.0023,"changeBp":0.2,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"},{"symbol":"JP10Y","group":"sovereign","name":"Japan 10-year JGB","code":"JP 10Y","country":"Japan","decimals":3,"kind":"yield","yield":2.562,"previous":2.573,"change":-0.011,"changeBp":-1.1,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"},{"symbol":"FR10Y","group":"sovereign","name":"France 10-year OAT","code":"FR 10Y","country":"France","decimals":3,"kind":"yield","yield":4.401,"previous":4.409,"change":-0.008,"changeBp":-0.8,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"},{"symbol":"DE10Y","group":"sovereign","name":"Germany 10-year Bund","code":"DE 10Y","country":"Germany","decimals":3,"kind":"yield","yield":3.11,"previous":3.103,"change":0.0075,"changeBp":0.7,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"},{"symbol":"AU10Y","group":"sovereign","name":"Australia 10-year bond","code":"AU 10Y","country":"Australia","decimals":3,"kind":"yield","yield":4.666,"previous":4.665,"change":0.001,"changeBp":0.1,"asOf":"2026-12-15T12:30:42.882Z","source":"Demo data"}]}]},"news":{"companies":[{"id":"demo-companies-1","title":"Nvidia shares rise as data-center demand tops forecasts","summary":"The chipmaker reported quarterly revenue ahead of Wall Street estimates and said demand for its AI accelerators remains supply constrained. Analysts said the results reinforce its position in the build-out of AI computing capacity.","source":"Reuters","via":"Google News","minutesAgo":22,"ticker":"NVDA","company":"NVIDIA Corporation","tags":["NVDA"]},{"id":"demo-companies-2","title":"Apple edges higher after services revenue sets a record","summary":"Services growth offset softer hardware sales in the quarter, according to the sample report. Executives pointed to the installed base and subscription momentum as the main drivers.","source":"Bloomberg","via":"Bing News","minutesAgo":58,"ticker":"AAPL","company":"Apple Inc.","tags":["AAPL"]},{"id":"demo-companies-3","title":"Microsoft outlines new AI features for its cloud customers","summary":"The company said the tools will be available to enterprise customers in stages, with pricing announced later. Partners said adoption will depend on how quickly customers move workloads to the cloud.","source":"Yahoo Finance","via":"Yahoo Finance","minutesAgo":96,"ticker":"MSFT","company":"Microsoft Corporation","tags":["MSFT"]},{"id":"demo-companies-4","title":"Tesla cuts prices on two models in the U.S. to defend market share","summary":"The move follows a quarter of intensifying competition in electric vehicles. Dealers said the discounts could pressure margins even as they support delivery volumes.","source":"CNBC","via":"Google News","minutesAgo":140,"ticker":"TSLA","company":"Tesla Inc.","tags":["TSLA"]},{"id":"demo-companies-5","title":"JPMorgan posts stronger-than-expected trading revenue","summary":"Trading and investment banking revenue beat expectations, while net interest income came in close to guidance. Management said credit quality remains broadly stable.","source":"Barron's","via":"Bing News","minutesAgo":185,"ticker":"JPM","company":"JPMorgan Chase & Co.","tags":["JPM"]},{"id":"demo-companies-6","title":"Exxon Mobil lifts capital spending plan for next year","summary":"The oil major raised its investment budget while keeping production guidance unchanged. Analysts said the plan balances shareholder returns with long-cycle projects.","source":"Reuters","via":"Google News","minutesAgo":240,"ticker":"XOM","company":"Exxon Mobil Corporation","tags":["XOM"]},{"id":"demo-companies-7","title":"Amazon expands same-day delivery to more U.S. cities","summary":"The retailer said the expansion covers a mix of metro areas and relies on a reorganized regional fulfillment network. The company has been consolidating warehouses to speed up delivery.","source":"Bloomberg","via":"Bing News","minutesAgo":300,"ticker":"AMZN","company":"Amazon.com Inc.","tags":["AMZN"]},{"id":"demo-companies-8","title":"Meta faces fresh questions from advertisers over measurement","summary":"Ad buyers said they want more consistent reporting across the company’s apps. The company said it is testing updated measurement tools with a group of partners.","source":"MarketWatch","via":"Yahoo Finance","minutesAgo":360,"ticker":"META","company":"Meta Platforms Inc.","tags":["META"]},{"id":"demo-companies-9","title":"Alphabet's cloud unit signs a multiyear AI computing deal","summary":"The agreement covers computing capacity for training and running large models, according to the sample report. Terms of the deal were not disclosed.","source":"CNBC","via":"Google News","minutesAgo":420,"ticker":"GOOGL","company":"Alphabet Inc.","tags":["GOOGL"]},{"id":"demo-companies-10","title":"Eli Lilly says obesity drug supply is improving","summary":"The drugmaker said additional manufacturing capacity is coming online and that it expects supply to better match demand. It reiterated its full-year revenue outlook.","source":"Reuters","via":"Bing News","minutesAgo":480,"ticker":"LLY","company":"Eli Lilly and Company","tags":["LLY"]},{"id":"demo-companies-11","title":"Broadcom wins new custom chip order, analysts say","summary":"Analysts pointed to growing demand for custom accelerators at large cloud customers. The company has not confirmed the specific order.","source":"Bloomberg","via":"Google News","minutesAgo":540,"ticker":"AVGO","company":"Broadcom Inc.","tags":["AVGO"]},{"id":"demo-companies-12","title":"Walmart raises its full-year outlook on steady grocery demand","summary":"The retailer said grocery sales remained resilient and that it gained share among higher-income shoppers. It also raised its dividend.","source":"Yahoo Finance","via":"Yahoo Finance","minutesAgo":600,"ticker":"WMT","company":"Walmart Inc.","tags":["WMT"]}],"sentiment":[{"id":"demo-sentiment-1","title":"Fed officials signal patience on rate cuts as inflation cools slowly","summary":"Several policymakers said they want more evidence that price pressures are easing before lowering borrowing costs. Markets trimmed expectations for an early move.","source":"Reuters","via":"Bing News","minutesAgo":18,"ticker":null,"company":null,"tags":["Fed & rates","Inflation"]},{"id":"demo-sentiment-2","title":"Treasury yields slip after a soft manufacturing survey","summary":"Yields fell as investors moved into government debt following weaker factory activity data. The move was most pronounced at the short end of the curve.","source":"Bloomberg","via":"Google News","minutesAgo":54,"ticker":null,"company":null,"tags":["Fed & rates"]},{"id":"demo-sentiment-3","title":"Regional banks brace for tighter commercial real estate lending","summary":"Lenders said they are reviewing exposure to office loans and tightening underwriting standards. Regulators have been pressing banks to recognize losses sooner.","source":"MarketWatch","via":"MarketWatch","minutesAgo":90,"ticker":null,"company":null,"tags":["Banks"]},{"id":"demo-sentiment-4","title":"Congress nears a spending deal to avoid a government shutdown","summary":"Negotiators are working toward a short-term funding measure that would keep agencies open. A vote could come later this week, according to the sample report.","source":"Politico","via":"Google News","minutesAgo":128,"ticker":null,"company":null,"tags":["Government"]},{"id":"demo-sentiment-5","title":"Job growth cools as hiring broadens beyond tech","summary":"Payroll gains were concentrated in health care and government, while manufacturing shed a small number of jobs. Wage growth continued to moderate.","source":"Associated Press","via":"Bing News","minutesAgo":170,"ticker":null,"company":null,"tags":["Labor"]},{"id":"demo-sentiment-6","title":"Oil prices steady as OPEC+ keeps production targets unchanged","summary":"The group said it would monitor demand before making changes to supply. Crude benchmarks traded in a narrow range after the decision.","source":"Reuters","via":"Google News","minutesAgo":215,"ticker":null,"company":null,"tags":["Energy"]},{"id":"demo-sentiment-7","title":"ECB holds rates steady and warns on sticky services inflation","summary":"The central bank said services prices remain the main obstacle to its inflation target. It repeated that future decisions will depend on incoming data.","source":"Financial Times","via":"Bing News","minutesAgo":260,"ticker":null,"company":null,"tags":["Fed & rates","Inflation"]},{"id":"demo-sentiment-8","title":"Mortgage rates fall for a third straight week","summary":"The average rate on a 30-year fixed mortgage declined as Treasury yields eased. Applications for refinancing rose for the second week in a row.","source":"MarketWatch","via":"MarketWatch","minutesAgo":310,"ticker":null,"company":null,"tags":["Banks","Fed & rates"]},{"id":"demo-sentiment-9","title":"Regulators propose new disclosure rules for private funds","summary":"The draft rules would require more frequent reporting on fees and leverage. Industry groups said they will seek changes during the comment period.","source":"Bloomberg","via":"Google News","minutesAgo":355,"ticker":null,"company":null,"tags":["Government"]},{"id":"demo-sentiment-10","title":"Dollar firms as investors reassess the path for policy rates","summary":"The currency gained against the euro and the yen as traders priced a slower pace of easing. Commodity currencies were mixed.","source":"Bloomberg","via":"Bing News","minutesAgo":405,"ticker":null,"company":null,"tags":["Fed & rates"]},{"id":"demo-sentiment-11","title":"Consumer prices rise in line with forecasts","summary":"The report showed shelter costs continuing to ease while food prices were little changed. Core inflation held close to its recent range.","source":"Associated Press","via":"Google News","minutesAgo":450,"ticker":null,"company":null,"tags":["Inflation"]},{"id":"demo-sentiment-12","title":"Bank earnings season opens with mixed results on net interest income","summary":"Some lenders reported pressure on margins as deposit costs rose, while others benefited from stronger trading revenue. Credit loss provisions were broadly stable.","source":"CNBC","via":"MarketWatch","minutesAgo":500,"ticker":null,"company":null,"tags":["Banks"]}],"world":[{"id":"demo-world-1","title":"Leaders meet in Geneva as trade talks enter a second week","summary":"Negotiators are working through agriculture and industrial tariffs, with both sides describing the discussions as constructive. A framework agreement could be announced later this month.","source":"Reuters","via":"Google News","minutesAgo":25,"ticker":null,"company":null,"tags":["Trade","Geopolitics"]},{"id":"demo-world-2","title":"Ceasefire talks resume amid reports of fresh border clashes","summary":"Mediators said the latest round would focus on monitoring arrangements and humanitarian access. Both delegations arrived in the host city on Monday.","source":"Associated Press","via":"Bing News","minutesAgo":70,"ticker":null,"company":null,"tags":["Conflict","Geopolitics"]},{"id":"demo-world-3","title":"Election results put coalition talks in focus in Europe","summary":"No single party won a clear majority, leaving negotiations over the next government. Party leaders are expected to begin formal talks this week.","source":"BBC News","via":"BBC World","minutesAgo":115,"ticker":null,"company":null,"tags":["Elections"]},{"id":"demo-world-4","title":"Oil shipping rates jump after attacks near a key strait","summary":"Several carriers said they would reroute vessels while insurers reassessed risk. Energy markets were monitoring the impact on crude flows.","source":"Bloomberg","via":"Google News","minutesAgo":160,"ticker":null,"company":null,"tags":["Energy","Conflict"]},{"id":"demo-world-5","title":"Pacific nations sign a new maritime security pact","summary":"The agreement covers joint patrols and information sharing, according to the sample report. It still requires ratification by several parliaments.","source":"Al Jazeera","via":"Al Jazeera","minutesAgo":205,"ticker":null,"company":null,"tags":["Geopolitics"]},{"id":"demo-world-6","title":"Global summit pledges new climate finance for developing economies","summary":"Donors announced a mix of grants and guarantees aimed at adaptation projects. Aid groups said the amounts fall short of estimated needs.","source":"NPR","via":"NPR","minutesAgo":250,"ticker":null,"company":null,"tags":["Geopolitics"]},{"id":"demo-world-7","title":"Parliament approves a revised budget after weeks of debate","summary":"Lawmakers backed the spending plan with a narrow majority. Opposition parties criticized cuts to local services.","source":"BBC News","via":"BBC World","minutesAgo":295,"ticker":null,"company":null,"tags":["Elections"]},{"id":"demo-world-8","title":"Aid agencies warn of a widening humanitarian crisis","summary":"Agencies said access constraints are slowing the delivery of food and medical supplies. They called for safe corridors to reach affected communities.","source":"Al Jazeera","via":"Al Jazeera","minutesAgo":340,"ticker":null,"company":null,"tags":["Conflict"]},{"id":"demo-world-9","title":"Chip export rules tighten as governments weigh security risks","summary":"The new measures would require licenses for additional equipment categories. Industry groups warned of supply chain disruption.","source":"Financial Times","via":"Google News","minutesAgo":390,"ticker":null,"company":null,"tags":["Trade","Geopolitics"]},{"id":"demo-world-10","title":"Asian central banks hold rates steady as growth slows","summary":"Policymakers pointed to soft exports and cautious consumers. Most signaled they are in no hurry to ease policy.","source":"Reuters","via":"Bing News","minutesAgo":440,"ticker":null,"company":null,"tags":["Geopolitics"]},{"id":"demo-world-11","title":"Border talks resume after months of stalled negotiations","summary":"The two sides agreed to a timetable for further meetings, according to officials. Disagreements over patrol rights remain unresolved.","source":"Associated Press","via":"NPR","minutesAgo":490,"ticker":null,"company":null,"tags":["Geopolitics","Conflict"]},{"id":"demo-world-12","title":"Trade ministers agree to extend a tariff truce for 90 days","summary":"The extension gives negotiators more time to reach a permanent agreement. Businesses had warned that new tariffs would raise costs.","source":"BBC News","via":"BBC World","minutesAgo":545,"ticker":null,"company":null,"tags":["Trade"]}]},"stocks":[{"ticker":"AAPL","name":"Apple Inc.","exchange":"NASDAQ"},{"ticker":"MSFT","name":"Microsoft Corporation","exchange":"NASDAQ"},{"ticker":"NVDA","name":"NVIDIA Corporation","exchange":"NASDAQ"},{"ticker":"GOOGL","name":"Alphabet Inc.","exchange":"NASDAQ"},{"ticker":"AMZN","name":"Amazon.com Inc.","exchange":"NASDAQ"},{"ticker":"META","name":"Meta Platforms Inc.","exchange":"NASDAQ"},{"ticker":"TSLA","name":"Tesla Inc.","exchange":"NASDAQ"},{"ticker":"BRK.B","name":"Berkshire Hathaway Inc.","exchange":"NYSE"},{"ticker":"AVGO","name":"Broadcom Inc.","exchange":"NASDAQ"},{"ticker":"LLY","name":"Eli Lilly and Company","exchange":"NYSE"},{"ticker":"JPM","name":"JPMorgan Chase & Co.","exchange":"NYSE"},{"ticker":"V","name":"Visa Inc.","exchange":"NYSE"},{"ticker":"UNH","name":"UnitedHealth Group Incorporated","exchange":"NYSE"},{"ticker":"XOM","name":"Exxon Mobil Corporation","exchange":"NYSE"},{"ticker":"MA","name":"Mastercard Incorporated","exchange":"NYSE"},{"ticker":"COST","name":"Costco Wholesale Corporation","exchange":"NASDAQ"},{"ticker":"HD","name":"Home Depot Inc.","exchange":"NYSE"},{"ticker":"PG","name":"Procter & Gamble Co.","exchange":"NYSE"},{"ticker":"JNJ","name":"Johnson & Johnson","exchange":"NYSE"},{"ticker":"WMT","name":"Walmart Inc.","exchange":"NYSE"},{"ticker":"NFLX","name":"Netflix Inc.","exchange":"NASDAQ"},{"ticker":"AMD","name":"Advanced Micro Devices Inc.","exchange":"NASDAQ"},{"ticker":"CRM","name":"Salesforce Inc.","exchange":"NYSE"},{"ticker":"ORCL","name":"Oracle Corporation","exchange":"NYSE"},{"ticker":"KO","name":"Coca-Cola Co.","exchange":"NYSE"},{"ticker":"PEP","name":"PepsiCo Inc.","exchange":"NASDAQ"},{"ticker":"ADBE","name":"Adobe Inc.","exchange":"NASDAQ"},{"ticker":"BAC","name":"Bank of America Corp.","exchange":"NYSE"},{"ticker":"DIS","name":"Walt Disney Co.","exchange":"NYSE"},{"ticker":"CSCO","name":"Cisco Systems Inc.","exchange":"NASDAQ"},{"ticker":"MCD","name":"McDonald's Corporation","exchange":"NYSE"},{"ticker":"INTC","name":"Intel Corporation","exchange":"NASDAQ"},{"ticker":"QCOM","name":"Qualcomm Incorporated","exchange":"NASDAQ"},{"ticker":"TMO","name":"Thermo Fisher Scientific Inc.","exchange":"NYSE"},{"ticker":"ABT","name":"Abbott Laboratories","exchange":"NYSE"},{"ticker":"TXN","name":"Texas Instruments Incorporated","exchange":"NASDAQ"},{"ticker":"AMGN","name":"Amgen Inc.","exchange":"NASDAQ"},{"ticker":"PM","name":"Philip Morris International Inc.","exchange":"NYSE"},{"ticker":"NKE","name":"Nike Inc.","exchange":"NYSE"},{"ticker":"CAT","name":"Caterpillar Inc.","exchange":"NYSE"},{"ticker":"IBM","name":"International Business Machines Corporation","exchange":"NYSE"},{"ticker":"GE","name":"GE Aerospace","exchange":"NYSE"},{"ticker":"BA","name":"Boeing Co.","exchange":"NYSE"},{"ticker":"GS","name":"Goldman Sachs Group Inc.","exchange":"NYSE"},{"ticker":"MS","name":"Morgan Stanley","exchange":"NYSE"},{"ticker":"BLK","name":"BlackRock Inc.","exchange":"NYSE"},{"ticker":"C","name":"Citigroup Inc.","exchange":"NYSE"},{"ticker":"WFC","name":"Wells Fargo & Co.","exchange":"NYSE"},{"ticker":"PFE","name":"Pfizer Inc.","exchange":"NYSE"},{"ticker":"MRK","name":"Merck & Co. Inc.","exchange":"NYSE"},{"ticker":"CVX","name":"Chevron Corporation","exchange":"NYSE"},{"ticker":"COP","name":"ConocoPhillips","exchange":"NYSE"},{"ticker":"SLB","name":"SLB","exchange":"NYSE"},{"ticker":"NEE","name":"NextEra Energy Inc.","exchange":"NYSE"},{"ticker":"DUK","name":"Duke Energy Corporation","exchange":"NYSE"},{"ticker":"SO","name":"Southern Co.","exchange":"NYSE"},{"ticker":"LIN","name":"Linde plc","exchange":"NASDAQ"},{"ticker":"UPS","name":"United Parcel Service Inc.","exchange":"NYSE"},{"ticker":"FDX","name":"FedEx Corporation","exchange":"NYSE"},{"ticker":"T","name":"AT&T Inc.","exchange":"NYSE"},{"ticker":"VZ","name":"Verizon Communications Inc.","exchange":"NYSE"},{"ticker":"TMUS","name":"T-Mobile US Inc.","exchange":"NASDAQ"},{"ticker":"CMCSA","name":"Comcast Corporation","exchange":"NASDAQ"},{"ticker":"CHTR","name":"Charter Communications Inc.","exchange":"NASDAQ"},{"ticker":"SBUX","name":"Starbucks Corporation","exchange":"NASDAQ"},{"ticker":"LOW","name":"Lowe's Companies Inc.","exchange":"NYSE"},{"ticker":"TGT","name":"Target Corp.","exchange":"NYSE"},{"ticker":"F","name":"Ford Motor Co.","exchange":"NYSE"},{"ticker":"GM","name":"General Motors Co.","exchange":"NYSE"},{"ticker":"RIVN","name":"Rivian Automotive Inc.","exchange":"NASDAQ"},{"ticker":"COIN","name":"Coinbase Global Inc.","exchange":"NASDAQ"},{"ticker":"PYPL","name":"PayPal Holdings Inc.","exchange":"NASDAQ"},{"ticker":"SQ","name":"Block Inc.","exchange":"NYSE"},{"ticker":"SHOP","name":"Shopify Inc.","exchange":"NYSE"},{"ticker":"UBER","name":"Uber Technologies Inc.","exchange":"NYSE"},{"ticker":"ABNB","name":"Airbnb Inc.","exchange":"NASDAQ"},{"ticker":"BKNG","name":"Booking Holdings Inc.","exchange":"NASDAQ"},{"ticker":"MAR","name":"Marriott International Inc.","exchange":"NASDAQ"},{"ticker":"DAL","name":"Delta Air Lines Inc.","exchange":"NYSE"},{"ticker":"UAL","name":"United Airlines Holdings Inc.","exchange":"NASDAQ"},{"ticker":"LUV","name":"Southwest Airlines Co.","exchange":"NYSE"},{"ticker":"CCL","name":"Carnival Corp.","exchange":"NYSE"},{"ticker":"RCL","name":"Royal Caribbean Cruises Ltd.","exchange":"NYSE"},{"ticker":"LMT","name":"Lockheed Martin Corporation","exchange":"NYSE"},{"ticker":"RTX","name":"RTX Corporation","exchange":"NYSE"},{"ticker":"NOC","name":"Northrop Grumman Corporation","exchange":"NYSE"},{"ticker":"GD","name":"General Dynamics Corporation","exchange":"NYSE"},{"ticker":"MMM","name":"3M Co.","exchange":"NYSE"},{"ticker":"HON","name":"Honeywell International Inc.","exchange":"NASDAQ"},{"ticker":"DE","name":"Deere & Co.","exchange":"NYSE"},{"ticker":"EMR","name":"Emerson Electric Co.","exchange":"NYSE"},{"ticker":"ETN","name":"Eaton Corporation plc","exchange":"NYSE"},{"ticker":"ACN","name":"Accenture plc","exchange":"NYSE"},{"ticker":"NOW","name":"ServiceNow Inc.","exchange":"NYSE"},{"ticker":"INTU","name":"Intuit Inc.","exchange":"NASDAQ"},{"ticker":"SNOW","name":"Snowflake Inc.","exchange":"NYSE"},{"ticker":"PLTR","name":"Palantir Technologies Inc.","exchange":"NASDAQ"},{"ticker":"PANW","name":"Palo Alto Networks Inc.","exchange":"NASDAQ"},{"ticker":"CRWD","name":"CrowdStrike Holdings Inc.","exchange":"NASDAQ"},{"ticker":"MU","name":"Micron Technology Inc.","exchange":"NASDAQ"},{"ticker":"AMAT","name":"Applied Materials Inc.","exchange":"NASDAQ"},{"ticker":"LRCX","name":"Lam Research Corporation","exchange":"NASDAQ"},{"ticker":"KLAC","name":"KLA Corporation","exchange":"NASDAQ"},{"ticker":"TSM","name":"Taiwan Semiconductor Manufacturing Co.","exchange":"NYSE"},{"ticker":"ASML","name":"ASML Holding N.V.","exchange":"NASDAQ"},{"ticker":"BABA","name":"Alibaba Group Holding Ltd.","exchange":"NYSE"},{"ticker":"NVO","name":"Novo Nordisk A/S","exchange":"NYSE"},{"ticker":"GILD","name":"Gilead Sciences Inc.","exchange":"NASDAQ"},{"ticker":"VRTX","name":"Vertex Pharmaceuticals Inc.","exchange":"NASDAQ"},{"ticker":"REGN","name":"Regeneron Pharmaceuticals Inc.","exchange":"NASDAQ"},{"ticker":"MRNA","name":"Moderna Inc.","exchange":"NASDAQ"},{"ticker":"CI","name":"Cigna Group","exchange":"NYSE"},{"ticker":"CVS","name":"CVS Health Corp.","exchange":"NYSE"},{"ticker":"MDT","name":"Medtronic plc","exchange":"NYSE"},{"ticker":"SYK","name":"Stryker Corporation","exchange":"NYSE"},{"ticker":"BSX","name":"Boston Scientific Corporation","exchange":"NYSE"},{"ticker":"DHR","name":"Danaher Corporation","exchange":"NYSE"},{"ticker":"BMY","name":"Bristol-Myers Squibb Co.","exchange":"NYSE"},{"ticker":"MO","name":"Altria Group Inc.","exchange":"NYSE"},{"ticker":"KHC","name":"Kraft Heinz Co.","exchange":"NASDAQ"},{"ticker":"MDLZ","name":"Mondelez International Inc.","exchange":"NASDAQ"},{"ticker":"CL","name":"Colgate-Palmolive Co.","exchange":"NYSE"},{"ticker":"KMB","name":"Kimberly-Clark Corporation","exchange":"NASDAQ"},{"ticker":"GIS","name":"General Mills Inc.","exchange":"NYSE"},{"ticker":"HSY","name":"Hershey Co.","exchange":"NYSE"},{"ticker":"STZ","name":"Constellation Brands Inc.","exchange":"NYSE"},{"ticker":"YUM","name":"Yum! Brands Inc.","exchange":"NYSE"},{"ticker":"CMG","name":"Chipotle Mexican Grill Inc.","exchange":"NYSE"},{"ticker":"DPZ","name":"Domino's Pizza Inc.","exchange":"NASDAQ"},{"ticker":"SPOT","name":"Spotify Technology S.A.","exchange":"NYSE"},{"ticker":"PINS","name":"Pinterest Inc.","exchange":"NYSE"},{"ticker":"NET","name":"Cloudflare Inc.","exchange":"NYSE"},{"ticker":"DDOG","name":"Datadog Inc.","exchange":"NASDAQ"},{"ticker":"MDB","name":"MongoDB Inc.","exchange":"NASDAQ"},{"ticker":"TEAM","name":"Atlassian Corporation","exchange":"NASDAQ"},{"ticker":"WDAY","name":"Workday Inc.","exchange":"NASDAQ"},{"ticker":"ADI","name":"Analog Devices Inc.","exchange":"NASDAQ"},{"ticker":"MRVL","name":"Marvell Technology Inc.","exchange":"NASDAQ"},{"ticker":"ARM","name":"Arm Holdings plc","exchange":"NASDAQ"},{"ticker":"SMCI","name":"Super Micro Computer Inc.","exchange":"NASDAQ"},{"ticker":"DELL","name":"Dell Technologies Inc.","exchange":"NYSE"},{"ticker":"HPQ","name":"HP Inc.","exchange":"NYSE"},{"ticker":"EBAY","name":"eBay Inc.","exchange":"NASDAQ"},{"ticker":"ETSY","name":"Etsy Inc.","exchange":"NASDAQ"}]};
+
+      const PAGE_TITLES = {
+        markets: "TAPE — Markets preview",
+        companies: "TAPE — Company news preview",
+        sentiment: "TAPE — Market sentiment preview",
+        world: "TAPE — World briefing preview",
+      };
+
+      const PAGE_LABELS = {
+        companies: "US company wire",
+        sentiment: "Macro & policy wire",
+        world: "Global briefing",
+      };
+
+      const state = {
+        page: "markets",
+        query: null,
+        searchResults: null,
+        filter: "all",
+      };
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+      const priceFormatter = new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      const signedFormatter = new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        signDisplay: "always",
+      });
+      const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+      const weekdayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+      const nyFormatter = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      });
+
+      function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (character) => {
+          switch (character) {
+            case "&": return "&amp;";
+            case "<": return "&lt;";
+            case ">": return "&gt;";
+            case '"': return "&quot;";
+            default: return "&#39;";
+          }
+        });
+      }
+
+      function price(value) {
+        return Number.isFinite(Number(value)) ? priceFormatter.format(Number(value)) : "—";
+      }
+
+      function percent(value) {
+        return Number.isFinite(Number(value)) ? `${signedFormatter.format(Number(value))}%` : "—";
+      }
+
+      function formatNumber(value, decimals = 2) {
+        if (value === null || value === undefined || value === "") return "—";
+        const number = Number(value);
+        if (!Number.isFinite(number)) return "—";
+        return new Intl.NumberFormat("en-US", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        }).format(number);
+      }
+
+      function formatQuotePrice(item) {
+        const decimals = Number.isInteger(item.decimals) ? item.decimals : 2;
+        return `${item.pricePrefix || ""}${formatNumber(item.price, decimals)}`;
+      }
+
+      function absolutePercent(value) {
+        return Number.isFinite(Number(value))
+          ? `${priceFormatter.format(Math.abs(Number(value)))}%`
+          : "—";
+      }
+
+      function points(value) {
+        return Number.isFinite(Number(value)) ? `${signedFormatter.format(Number(value))} pts` : "—";
+      }
+
+      function trend(value) {
+        if (value > 0.00001) return "up";
+        if (value < -0.00001) return "down";
+        return "flat";
+      }
+
+      function hue(value) {
+        let hash = 0;
+        const text = String(value || "tape");
+        for (let index = 0; index < text.length; index += 1) {
+          hash = (hash * 31 + text.charCodeAt(index)) % 360;
+        }
+        return Math.abs(hash);
+      }
+
+      function monogram(value) {
+        const clean = String(value || "Tape").replace(/^the\s+/i, "").trim();
+        const match = clean.match(/[a-z0-9]/i);
+        return match ? match[0].toUpperCase() : "•";
+      }
+
+      function relativeTime(timestamp) {
+        const seconds = Math.max(0, Math.round((Date.now() - Number(timestamp)) / 1000));
+        if (seconds < 45) return "just now";
+        const minutes = Math.round(seconds / 60);
+        if (minutes < 60) return `${minutes} min ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+        const days = Math.floor(hours / 24);
+        if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+        return shortDateFormatter.format(new Date(Number(timestamp)));
+      }
+
+      function startOfDay(date) {
+        const copy = new Date(date);
+        copy.setHours(0, 0, 0, 0);
+        return copy;
+      }
+
+      function dayHeading(timestamp) {
+        const date = new Date(Number(timestamp));
+        const difference = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+        const monthDay = shortDateFormatter.format(date);
+        if (difference === 0) return `Today · ${monthDay}`;
+        if (difference === 1) return `Yesterday · ${monthDay}`;
+        return `${weekdayFormatter.format(date)} · ${monthDay}`;
+      }
+
+      function plural(count, one, many = `${one}s`) {
+        return `${count} ${count === 1 ? one : many}`;
+      }
+
+      function publishedAt(minutesAgo) {
+        return Date.now() - Number(minutesAgo) * 60000;
+      }
+
+      function buildSparkline(values) {
+        const numbers = (Array.isArray(values) ? values : [])
+          .filter((value) => value !== null && value !== undefined && value !== "")
+          .map(Number)
+          .filter(Number.isFinite);
+        if (numbers.length < 2) return "";
+
+        const width = 260;
+        const height = 48;
+        const padding = 4;
+        const min = Math.min(...numbers);
+        const max = Math.max(...numbers);
+        const range = max - min;
+        const step = width / (numbers.length - 1);
+        const coordinates = numbers.map((value, index) => {
+          const x = index * step;
+          const y = range === 0
+            ? height / 2
+            : height - padding - ((value - min) / range) * (height - padding * 2);
+          return [Number(x.toFixed(2)), Number(y.toFixed(2))];
+        });
+        const line = coordinates
+          .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`)
+          .join(" ");
+
+        return `
+          <div class="index-spark" aria-hidden="true">
+            <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" focusable="false">
+              <path class="spark-area" d="${line} L${width} ${height} L0 ${height} Z"></path>
+              <path class="spark-line" d="${line}"></path>
+            </svg>
+          </div>`;
+      }
+
+      function buildMiniSparkline(values) {
+        const numbers = (Array.isArray(values) ? values : [])
+          .filter((value) => value !== null && value !== undefined && value !== "")
+          .map(Number)
+          .filter(Number.isFinite);
+        if (numbers.length < 2) return '<div class="mini-spark" aria-hidden="true"></div>';
+
+        const width = 58;
+        const height = 24;
+        const padding = 2;
+        const min = Math.min(...numbers);
+        const max = Math.max(...numbers);
+        const range = max - min;
+        const step = width / (numbers.length - 1);
+        const line = numbers
+          .map((value, index) => {
+            const x = index * step;
+            const y = range === 0
+              ? height / 2
+              : height - padding - ((value - min) / range) * (height - padding * 2);
+            return `${index === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
+          })
+          .join(" ");
+
+        return `
+          <div class="mini-spark" aria-hidden="true">
+            <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" focusable="false">
+              <path class="spark-line" d="${line}"></path>
+            </svg>
+          </div>`;
+      }
+
+      function renderWorldIndexCard(index) {
+        const direction = trend(index.changePercent);
+        const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "—";
+        const code = index.code || index.symbol.replace("^", "");
+        const isHome = index.group === "netherlands" || index.symbol === "^AEX";
+
+        return `
+          <article class="world-index is-${direction}${isHome ? " is-home" : ""}">
+            <div class="world-index__head">
+              <span class="world-region">${escapeHTML(index.region || "Global")}</span>
+              <span class="world-index__right">
+                ${isHome ? '<span class="home-badge">NL</span>' : ""}
+                <span class="world-code">${escapeHTML(code)}</span>
+              </span>
+            </div>
+            <h3 class="world-name">${escapeHTML(index.name)}</h3>
+            <div class="world-value">${price(index.price)}</div>
+            <div class="world-move">
+              <span class="world-change"><span aria-hidden="true">${arrow}</span>${percent(index.changePercent)}</span>
+              <span class="world-points">${points(index.change)}</span>
+            </div>
+            ${buildSparkline(index.spark)}
+          </article>`;
+      }
+
+      function renderAssetRow(item) {
+        const direction = trend(item.changePercent);
+        const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "—";
+        const code = item.code || item.symbol.replace(/=.*$/, "");
+        return `
+          <div class="asset-row is-${direction}" title="${escapeHTML(item.name)}">
+            <div class="asset-id">
+              <span class="asset-code">${escapeHTML(code)}</span>
+              <span class="asset-name">${escapeHTML(item.name)}</span>
+            </div>
+            <div class="asset-quote">
+              <span class="asset-price">${escapeHTML(formatQuotePrice(item))}</span>
+              <span class="asset-change"><span aria-hidden="true">${arrow}</span>${percent(item.changePercent)}</span>
+            </div>
+            ${buildMiniSparkline(item.spark)}
+          </div>`;
+      }
+
+      function renderRateRow(item) {
+        const bp = Number(item.changeBp);
+        const direction = trend(bp);
+        const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "";
+        const decimals = Number.isInteger(item.decimals) ? item.decimals : 3;
+        const changeContent = Number.isFinite(bp)
+          ? `<span aria-hidden="true">${arrow}</span>${escapeHTML(signedFormatter.format(bp))} bp`
+          : "—";
+        return `
+          <div class="rate-row is-${direction}" title="${escapeHTML(item.name)}">
+            <div class="rate-id">
+              <span class="rate-name">${escapeHTML(item.name)}</span>
+              <span class="rate-code">${escapeHTML(`${item.country || "Global"} · ${item.code || ""}`)}</span>
+            </div>
+            <div class="rate-quote">
+              <span class="rate-yield">${formatNumber(item.yield, decimals)}%</span>
+              <span class="rate-change">${changeContent}</span>
+            </div>
+          </div>`;
+      }
+
+      function renderPreviewRates() {
+        const groups = Array.isArray(DATA.market.rates) ? DATA.market.rates : [];
+        const section = $("#preview-rates");
+        const link = document.querySelector('.market-jump__link[href="#preview-rates"]');
+        const units = { us: "rates", sovereign: "benchmarks" };
+        let total = 0;
+        groups.forEach((group) => {
+          const list = document.querySelector(`[data-preview-rate-list="${group.id}"]`);
+          const count = document.querySelector(`[data-preview-rate-count="${group.id}"]`);
+          if (!list) return;
+          total += group.items.length;
+          if (count) count.textContent = group.items.length ? `${group.items.length} ${units[group.id] || "rates"}` : "No data";
+          list.innerHTML = group.items.length
+            ? group.items.map(renderRateRow).join("")
+            : '<div class="asset-empty">No bond yields available right now.</div>';
+        });
+        if (section) section.hidden = total === 0;
+        if (link) link.hidden = total === 0;
+      }
+
+      function renderMarket() {
+        const market = DATA.market;
+        const indices = market.indices;
+        const groups = market.groups;
+        const usGroup = groups.find((group) => group.id === "us") || groups[0];
+        const worldItems = groups
+          .filter((group) => group.id !== (usGroup && usGroup.id))
+          .flatMap((group) => group.items);
+        const usItems = usGroup ? usGroup.items : indices.slice(0, 5);
+
+        const usGrid = $("#preview-us-index-grid");
+        const worldGrid = $("#preview-world-index-grid");
+        usGrid.innerHTML = usItems.map((index) => {
+          const direction = trend(index.changePercent);
+          const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "—";
+          const code = index.code || index.symbol.replace("^", "");
+          return `
+            <article class="index-card is-${direction}${index.excludeFromBreadth ? " is-volatility" : ""}">
+              <div class="index-head">
+                <h2 class="index-name">${escapeHTML(index.name)}</h2>
+                <span class="index-symbol">${escapeHTML(code)}</span>
+              </div>
+              <div class="index-value">${price(index.price)}</div>
+              <div class="index-move">
+                <span class="index-pct"><span aria-hidden="true">${arrow}</span>${percent(index.changePercent)}</span>
+                <span class="index-points">${points(index.change)}</span>
+              </div>
+              ${buildSparkline(index.spark)}
+              <div class="index-foot"><span>vs. previous close</span><span>1D</span></div>
+            </article>`;
+        }).join("");
+        worldGrid.innerHTML = worldItems.map(renderWorldIndexCard).join("");
+        $("#preview-us-meta").textContent = `${usItems.length} indexes · 1D move`;
+        $("#preview-world-meta").textContent = `${worldItems.length} indexes · incl. AEX`;
+
+        const basis = indices.filter((index) => index.excludeFromBreadth !== true);
+        const sorted = [...basis].sort((a, b) => b.changePercent - a.changePercent);
+        const leader = sorted[0];
+        const laggard = sorted[sorted.length - 1];
+        const higher = basis.filter((index) => index.changePercent > 0).length;
+        const lower = basis.filter((index) => index.changePercent < 0).length;
+        const total = basis.length;
+
+        let summary;
+        if (higher === total) {
+          summary = `Global markets are higher across the board. The ${leader.name} leads, up ${absolutePercent(leader.changePercent)}, and all ${total} benchmarks are in the green.`;
+        } else if (lower === total) {
+          summary = `Global markets are lower across the board. The ${laggard.name} is the weakest, down ${absolutePercent(laggard.changePercent)}, with all ${total} benchmarks in the red.`;
+        } else {
+          summary = `${higher} of ${total} global benchmarks are higher. The ${leader.name} leads, up ${absolutePercent(leader.changePercent)}, while the ${laggard.name} lags, down ${absolutePercent(laggard.changePercent)}.`;
+        }
+
+        $("#preview-market-summary").textContent = summary;
+        const leaderEl = $("#preview-fact-leader");
+        const laggardEl = $("#preview-fact-laggard");
+        leaderEl.textContent = `${leader.name} ${percent(leader.changePercent)}`;
+        leaderEl.className = `fact-value is-${trend(leader.changePercent)}`;
+        laggardEl.textContent = `${laggard.name} ${percent(laggard.changePercent)}`;
+        laggardEl.className = `fact-value is-${trend(laggard.changePercent)}`;
+        $("#preview-fact-breadth").textContent = `${higher} of ${total} higher`;
+
+        const units = { currencies: "rates", crypto: "coins", futures: "contracts", commodities: "markets" };
+        market.crossAsset.forEach((group) => {
+          const list = document.querySelector(`[data-preview-asset-list="${group.id}"]`);
+          const count = document.querySelector(`[data-preview-asset-count="${group.id}"]`);
+          if (!list) return;
+          if (count) count.textContent = `${group.items.length} ${units[group.id] || "items"}`;
+          list.innerHTML = group.items.map(renderAssetRow).join("");
+        });
+        renderPreviewRates();
+      }
+
+      function newsItemMarkup(item, index) {
+        const timestamp = publishedAt(item.minutesAgo);
+        const source = item.source || "Source";
+        const ticker = item.ticker || "";
+        const tags = (Array.isArray(item.tags) ? item.tags : [])
+          .filter((tag) => String(tag).trim() && String(tag).toLowerCase() !== String(ticker).toLowerCase())
+          .slice(0, 2);
+        const tagMarkup = tags.map((tag) => `<span class="news-tag">${escapeHTML(tag)}</span>`).join("");
+        const tickerMarkup = ticker ? `<span class="ticker-badge">${escapeHTML(ticker)}</span>` : "";
+        const via = item.via ? `<span class="news-via">via ${escapeHTML(item.via)}</span>` : "";
+        const summary = item.summary ? `<p class="news-summary">${escapeHTML(item.summary)}</p>` : "";
+        const latest = index === 0 ? '<span class="latest-pill">Latest</span>' : "";
+
+        return `
+          <article class="news-item${index === 0 ? " news-item--lead" : ""}">
+            <div class="source-avatar" style="--hue:${hue(source)}" aria-hidden="true">${escapeHTML(monogram(source))}</div>
+            <div class="news-body">
+              <div class="news-topline">
+                <span class="news-source">${escapeHTML(source)}</span>
+                ${via}
+                ${latest}
+                <time class="news-time" datetime="${new Date(timestamp).toISOString()}" data-ts="${timestamp}">${escapeHTML(relativeTime(timestamp))}</time>
+              </div>
+              <h2 class="news-title">
+                <a href="#" data-demo-link>${escapeHTML(item.title)}</a>
+              </h2>
+              ${summary}
+              <div class="news-foot">
+                ${tickerMarkup}
+                ${tagMarkup}
+                <a class="read-link" href="#" data-demo-link>
+                  Read at ${escapeHTML(source)}
+                  <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.4 8.6 8.6 3.4M4.6 3.4h4v4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+              </div>
+            </div>
+          </article>`;
+      }
+
+      function getFeedItems(category) {
+        if (category === "companies") {
+          return state.query ? (state.searchResults || []) : DATA.news.companies;
+        }
+        if (category === "sentiment") {
+          if (state.filter === "all") return DATA.news.sentiment;
+          return DATA.news.sentiment.filter((item) => (item.tags || []).includes(state.filter));
+        }
+        return DATA.news.world;
+      }
+
+      function renderBrief(category, items) {
+        const list = document.querySelector(`[data-preview-brief="${category}"]`);
+        if (!list) return;
+        const top = [...items].slice(0, 3);
+        if (!top.length) {
+          list.innerHTML = '<li class="brief-empty">No stories to summarize yet.</li>';
+          return;
+        }
+        list.innerHTML = top
+          .map((item, index) => `
+            <li class="brief-item">
+              <span class="brief-num">0${index + 1}</span>
+              <div class="brief-body">
+                <a class="brief-title" href="#" data-demo-link>${escapeHTML(item.title)}</a>
+                ${item.summary ? `<p class="brief-summary">${escapeHTML(item.summary)}</p>` : ""}
+                <span class="brief-source">${escapeHTML(item.source)} · ${escapeHTML(relativeTime(publishedAt(item.minutesAgo)))}</span>
+              </div>
+            </li>`)
+          .join("");
+      }
+
+      function renderFeed(category) {
+        const items = [...getFeedItems(category)].sort((a, b) => a.minutesAgo - b.minutesAgo);
+        const feed = $(`#preview-feed-${category}`);
+        const empty = $(`[data-empty="${category}"]`);
+        const countIds = {
+          companies: "preview-company-count",
+          sentiment: "preview-sentiment-count",
+          world: "preview-world-count",
+        };
+        const count = $(`#${countIds[category] || ""}`);
+        const total = $(`[data-total="${category}"]`);
+
+        if (!feed) return;
+
+        if (total) total.textContent = String(items.length);
+        if (count) count.textContent = plural(items.length, "story", "stories");
+        renderBrief(category, items);
+
+        if (!items.length) {
+          feed.hidden = true;
+          feed.innerHTML = "";
+          if (empty) empty.hidden = false;
+          return;
+        }
+
+        if (empty) empty.hidden = true;
+        feed.hidden = false;
+
+        let group = null;
+        const chunks = [];
+        items.forEach((item, index) => {
+          const key = dayHeading(publishedAt(item.minutesAgo));
+          if (key !== group) {
+            group = key;
+            chunks.push(`<div class="day-heading">${escapeHTML(key)}</div>`);
+          }
+          chunks.push(newsItemMarkup(item, index));
+        });
+        feed.innerHTML = chunks.join("");
+      }
+
+      function setFilter(filter) {
+        state.filter = filter;
+        $$("#preview-theme-filters .filter-chip").forEach((chip) => {
+          const active = chip.dataset.filter === filter;
+          chip.classList.toggle("is-active", active);
+          chip.setAttribute("aria-pressed", String(active));
+        });
+        renderFeed("sentiment");
+      }
+
+      function findStock(query) {
+        const normalized = String(query || "").trim().toLowerCase().replace(/^\$/, "");
+        if (!normalized) return null;
+        return (
+          DATA.stocks.find((stock) => stock.ticker.toLowerCase() === normalized) ||
+          DATA.stocks.find((stock) => stock.name.toLowerCase() === normalized) ||
+          DATA.stocks.find((stock) => stock.ticker.toLowerCase().startsWith(normalized)) ||
+          DATA.stocks.find((stock) => stock.name.toLowerCase().startsWith(normalized)) ||
+          null
+        );
+      }
+
+      function looksLikeTicker(value) {
+        return /^[a-z]{1,6}(?:[.\-][a-z]{1,2})?$/i.test(String(value || "").trim());
+      }
+
+      function makeSearchResults(target, query) {
+        const terms = [target && target.ticker, target && target.name, query]
+          .filter(Boolean)
+          .map((value) => String(value).toLowerCase());
+
+        const existing = DATA.news.companies.filter((item) => {
+          const haystack = `${item.title} ${item.summary || ""} ${item.company || ""}`.toLowerCase();
+          return terms.some((term) => haystack.includes(term));
+        });
+
+        if (existing.length >= 2) return existing;
+        if (!target) return existing;
+
+        const label = target.name || target.ticker;
+        const ticker = target.ticker || null;
+        const generated = [
+          {
+            title: `${label} shares in focus as investors weigh the latest guidance`,
+            summary: "The stock traded in a wide range after management discussed demand trends and margins. Analysts said the update left their estimates broadly unchanged.",
+            ticker,
+            company: target.name || null,
+            minutesAgo: 12,
+            source: "Reuters",
+            via: "Bing News",
+            tags: ticker ? [ticker] : [],
+          },
+          {
+            title: `${label} in focus after analysts update their price targets`,
+            summary: "Several brokerages revised their views following the latest quarterly update. Most kept a constructive stance on the shares.",
+            ticker,
+            company: target.name || null,
+            minutesAgo: 84,
+            source: "Bloomberg",
+            via: "Google News",
+            tags: ticker ? [ticker] : [],
+          },
+          {
+            title: `What to watch when ${label} reports next`,
+            summary: "Investors are focused on revenue growth, margin pressure and the outlook for the coming quarter.",
+            ticker,
+            company: target.name || null,
+            minutesAgo: 166,
+            source: "CNBC",
+            via: "Yahoo Finance",
+            tags: ticker ? [ticker] : [],
+          },
+        ];
+
+        return [...existing, ...generated].slice(0, 6);
+      }
+
+      function closeSuggestions() {
+        const suggestions = $("#preview-suggestions");
+        const input = $("#preview-company-query");
+        if (suggestions) {
+          suggestions.hidden = true;
+          suggestions.innerHTML = "";
+        }
+        if (input) input.setAttribute("aria-expanded", "false");
+      }
+
+      function renderSuggestions(query) {
+        const suggestions = $("#preview-suggestions");
+        const input = $("#preview-company-query");
+        if (!suggestions || !input) return;
+        const normalized = query.toLowerCase();
+        const matches = DATA.stocks
+          .filter(
+            (stock) =>
+              stock.ticker.toLowerCase().startsWith(normalized) ||
+              stock.name.toLowerCase().includes(normalized)
+          )
+          .slice(0, 6);
+
+        if (!matches.length) {
+          closeSuggestions();
+          return;
+        }
+
+        suggestions.innerHTML = matches
+          .map(
+            (stock, index) => `
+              <button class="suggestion" type="button" role="option" id="preview-suggestion-${index}" data-suggestion="${escapeHTML(stock.ticker)}">
+                <span class="suggestion__ticker">${escapeHTML(stock.ticker)}</span>
+                <span class="suggestion__name">${escapeHTML(stock.name)}</span>
+                <span class="suggestion__exchange">${escapeHTML(stock.exchange || "US")}</span>
+              </button>`
+          )
+          .join("");
+        suggestions.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+      }
+
+      function updateSearchChrome() {
+        const banner = $("#preview-search-result");
+        const label = $("#preview-search-result-label");
+        const feedLabel = $("#preview-company-label");
+        if (!banner || !label || !feedLabel) return;
+
+        if (state.query) {
+          banner.hidden = false;
+          const target = state.query.target;
+          label.textContent = target && target.name
+            ? `${target.name}${target.ticker ? ` · ${target.ticker}` : ""}`
+            : (target && target.ticker) || state.query.q;
+          feedLabel.textContent = "Company search";
+        } else {
+          banner.hidden = true;
+          feedLabel.textContent = PAGE_LABELS.companies;
+        }
+      }
+
+      function runSearch(query) {
+        const clean = String(query || "").trim();
+        if (!clean) return;
+        const target = findStock(clean) || (looksLikeTicker(clean) ? { ticker: clean.toUpperCase(), name: null } : null);
+        state.query = { q: clean, target };
+        state.searchResults = makeSearchResults(target, clean);
+        updateSearchChrome();
+        renderFeed("companies");
+        closeSuggestions();
+      }
+
+      function clearSearch({ focus = true } = {}) {
+        state.query = null;
+        state.searchResults = null;
+        const input = $("#preview-company-query");
+        if (input) {
+          input.value = "";
+          if (focus) input.focus();
+        }
+        updateSearchChrome();
+        renderFeed("companies");
+        closeSuggestions();
+      }
+
+      function showPage(name, { scroll = true } = {}) {
+        const valid = ["markets", "companies", "sentiment", "world"];
+        const page = valid.includes(name) ? name : "markets";
+        state.page = page;
+
+        $$("[data-preview-page]").forEach((section) => {
+          section.hidden = section.dataset.previewPage !== page;
+        });
+        $$("[data-page-link]").forEach((link) => {
+          const active = link.dataset.pageLink === page;
+          link.classList.toggle("is-active", active);
+          if (active) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        });
+
+        document.title = PAGE_TITLES[page] || PAGE_TITLES.markets;
+        const jumpBar = $("#preview-market-jump");
+        if (jumpBar) jumpBar.hidden = page !== "markets";
+        if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function routeFromHash() {
+        const name = window.location.hash.replace(/^#/, "");
+        showPage(name || "markets", { scroll: true });
+      }
+
+      function updateClock() {
+        const parts = nyFormatter.formatToParts(new Date());
+        const values = {};
+        parts.forEach((part) => { values[part.type] = part.value; });
+        const hour = Number(values.hour || 0);
+        const minute = Number(values.minute || 0);
+        const minutes = hour * 60 + minute;
+        const weekday = values.weekday || "Mon";
+        const isWeekday = !["Sat", "Sun"].includes(weekday);
+
+        let key = "closed";
+        let label = "Market closed";
+        let short = "Closed";
+        if (isWeekday && minutes >= 240 && minutes < 570) {
+          key = "pre"; label = "Pre-market"; short = "Pre-market";
+        } else if (isWeekday && minutes >= 570 && minutes < 960) {
+          key = "open"; label = "Market open"; short = "Open";
+        } else if (isWeekday && minutes >= 960 && minutes < 1200) {
+          key = "after"; label = "After-hours"; short = "After-hours";
+        }
+
+        let next = "Opens tomorrow · 9:30 AM ET";
+        if (isWeekday && minutes >= 570 && minutes < 960) next = "Closes today · 4:00 PM ET";
+        else if (isWeekday && minutes >= 240 && minutes < 570) next = "Opens today · 9:30 AM ET";
+        else if (isWeekday && minutes >= 960 && minutes < 1200) next = "After-hours end · 8:00 PM ET";
+        else if (isWeekday && minutes < 240) next = "Pre-market · 4:00 AM ET";
+        else if (weekday === "Fri" || weekday === "Sat") next = "Opens Monday · 9:30 AM ET";
+        else if (weekday === "Sun") next = "Opens tomorrow · 9:30 AM ET";
+
+        const clock = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(values.second || 0).padStart(2, "0")}`;
+        $("#preview-header-clock").textContent = `New York ${clock.slice(0, 5)}`;
+        $("#preview-header-market").textContent = short;
+        $("#preview-header-light").classList.toggle("is-open", key === "open");
+        $("#preview-header-light").classList.toggle("is-pre", key === "pre");
+        $("#preview-ny-clock").textContent = clock;
+        $("#preview-session-label").textContent = label;
+        $("#preview-next-event").textContent = next;
+        $("#preview-session-pill").classList.toggle("is-open", key === "open");
+        $("#preview-session-pill").classList.toggle("is-pre", key === "pre");
+      }
+
+      function toast(message) {
+        const element = $("#preview-toast");
+        if (!element) return;
+        element.textContent = message;
+        element.classList.add("is-visible");
+        window.clearTimeout(toast.timer);
+        toast.timer = window.setTimeout(() => element.classList.remove("is-visible"), 2600);
+      }
+
+      function bindEvents() {
+        window.addEventListener("hashchange", routeFromHash);
+
+        $$("[data-page-link], .brand, .footer-nav a").forEach((link) => {
+          link.addEventListener("click", () => {
+            if (link.getAttribute("href") === `#${state.page}`) {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          });
+        });
+
+        $$("#preview-theme-filters .filter-chip").forEach((button) => {
+          button.addEventListener("click", () => setFilter(button.dataset.filter || "all"));
+        });
+
+        const form = $("#preview-search-form");
+        const input = $("#preview-company-query");
+        const suggestions = $("#preview-suggestions");
+        if (form && input && suggestions) {
+          input.addEventListener("input", () => {
+            $("#preview-search-empty").hidden = true;
+            const value = input.value.trim();
+            if (!value) closeSuggestions();
+            else renderSuggestions(value);
+          });
+
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") closeSuggestions();
+          });
+
+          form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            if (!input.value.trim()) {
+              if (state.query) clearSearch();
+              return;
+            }
+            runSearch(input.value);
+          });
+
+          form.addEventListener("focusout", (event) => {
+            if (!form.contains(event.relatedTarget)) closeSuggestions();
+          });
+
+          suggestions.addEventListener("click", (event) => {
+            const option = event.target.closest("[data-suggestion]");
+            if (!option) return;
+            input.value = option.dataset.suggestion;
+            runSearch(option.dataset.suggestion);
+          });
+
+          document.addEventListener("click", (event) => {
+            if (!form.contains(event.target)) closeSuggestions();
+          });
+        }
+
+        $$(".quick-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const query = chip.dataset.query || chip.textContent.trim();
+            input.value = query;
+            runSearch(query);
+          });
+        });
+
+        const clear = $("#preview-clear-search");
+        if (clear) clear.addEventListener("click", () => clearSearch());
+
+        $$("[data-empty-action]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const category = button.dataset.emptyAction;
+            if (category === "companies") clearSearch();
+            else if (category === "sentiment") setFilter("all");
+            else renderFeed("world");
+          });
+        });
+
+        $$(".market-jump__link").forEach((link) => {
+          link.addEventListener("click", (event) => {
+            const target = document.querySelector(link.getAttribute("href"));
+            if (!target) return;
+            event.preventDefault();
+            $$(".asset-panel").forEach((panel) => panel.classList.remove("is-jump-target"));
+            target.classList.add("is-jump-target");
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+            target.focus({ preventScroll: true });
+            window.setTimeout(() => target.classList.remove("is-jump-target"), 1800);
+          });
+        });
+
+        $$("[data-demo-refresh]").forEach((button) => {
+          button.addEventListener("click", () => {
+            button.classList.add("is-loading");
+            renderFeed(state.page);
+            window.setTimeout(() => button.classList.remove("is-loading"), 500);
+            toast("Static preview — reloading the sample snapshot.");
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          const sampleLink = event.target.closest("[data-demo-link]");
+          if (!sampleLink) return;
+          event.preventDefault();
+          toast("Sample link — live article links are connected in the Node version.");
+        });
+
+        window.setInterval(updateClock, 1000);
+        window.setInterval(() => {
+          $$(".news-time[data-ts]").forEach((element) => {
+            element.textContent = relativeTime(element.dataset.ts);
+          });
+        }, 30000);
+      }
+
+      function syncHeaderOffset() {
+        const header = $(".site-header");
+        const root = document.documentElement;
+        if (!header || !root || !root.style || typeof header.getBoundingClientRect !== "function") return;
+        const apply = () => {
+          const height = Math.ceil(header.getBoundingClientRect().height);
+          if (height > 0) root.style.setProperty("--header-offset", `${height}px`);
+        };
+        apply();
+        window.addEventListener("resize", apply, { passive: true });
+        if (typeof ResizeObserver !== "undefined") {
+          try { const observer = new ResizeObserver(apply); observer.observe(header); window.__previewHeaderObserver = observer; } catch {}
+        }
+        window.addEventListener("load", apply, { once: true });
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(apply).catch(() => {});
+        }
+      }
+
+      syncHeaderOffset();
+      renderMarket();
+      renderFeed("companies");
+      renderFeed("sentiment");
+      renderFeed("world");
+      updateClock();
+      bindEvents();
+      routeFromHash();
+      $("#preview-year").textContent = String(new Date().getFullYear());
+    })();
+  </script>
+</body>
+</html>

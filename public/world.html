@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World briefing — TAPE</title>
+  <meta name="description" content="A clean, time-ordered briefing of globally important news that can shape markets, trade, energy and the geopolitical backdrop.">
+  <meta property="og:title" content="World briefing — TAPE">
+  <meta property="og:description" content="A clean, time-ordered briefing of globally important news that can shape markets, trade, energy and the geopolitical backdrop.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TAPE">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#08090b">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="world">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="demo-banner" id="demo-banner" hidden>
+    <span class="demo-banner__tag">Preview</span>
+    <span>You are viewing sample data. Live sources are not connected in this mode.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="TAPE — home">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 19V11M9 19V5M14 19V14M19 19V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-lockup">
+          <span class="brand-name">TAPE</span>
+          <span class="brand-tag">US market intelligence</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="/">
+          <span class="nav-num">01</span><span class="nav-label">Markets</span>
+        </a>
+        <a class="nav-link" href="/companies">
+          <span class="nav-num">02</span><span class="nav-label">Companies</span>
+        </a>
+        <a class="nav-link" href="/sentiment">
+          <span class="nav-num">03</span><span class="nav-label">Sentiment</span>
+        </a>
+        <a class="nav-link is-active" href="/world" aria-current="page">
+          <span class="nav-num">04</span><span class="nav-label">World</span>
+        </a>
+      </nav>
+
+      <div class="header-status" role="group" aria-label="New York market clock">
+        <span class="status-light" id="header-light" aria-hidden="true"></span>
+        <span class="header-time" id="header-clock">New York —</span>
+        <span class="header-market" id="header-market">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="page-hero page-hero--split">
+      <div class="page-hero__copy">
+        <div class="eyebrow"><span class="eyebrow-num">04</span><span>World briefing</span></div>
+        <h1>The world,<br>in <em>context.</em></h1>
+        <p class="hero-deck">Globally important stories that can shape markets, supply chains and the geopolitical backdrop — brief, sourced and ordered by time.</p>
+      </div>
+
+      <aside class="scan-card brief-card" aria-label="Three stories to know">
+        <div class="scan-card__top">
+          <span class="kicker">Three things to know</span>
+          <span class="live-mark" aria-hidden="true"></span>
+        </div>
+        <ol class="brief-list" id="news-brief" aria-live="polite">
+          <li class="brief-empty">Reading the three key stories…</li>
+        </ol>
+        <div class="scan-auto brief-foot">
+          <span><span id="news-total">—</span> stories scanned · <span id="last-scan">—</span></span>
+        </div>
+      </aside>
+    </section>
+
+    <div class="feed-toolbar">
+      <div class="feed-context">
+        <span class="feed-dot" aria-hidden="true"></span>
+        <span id="feed-label">Global briefing</span>
+        <span class="feed-count" id="feed-count" aria-live="polite" aria-atomic="true">—</span>
+      </div>
+      <div class="feed-actions">
+        <span class="auto-label"><span class="auto-pulse" aria-hidden="true"></span>Auto-refresh · 5 min</span>
+        <button class="refresh-button" id="refresh-news" type="button" aria-label="Refresh world news" title="Refresh now">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.2 8.2A6.5 6.5 0 1 0 16 12.2M16.2 3.8v4.5h-4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="news-feed" id="news-feed" aria-busy="true" tabindex="-1">
+      <div class="news-item news-item--skeleton" aria-hidden="true">
+        <div class="skeleton skeleton--avatar"></div>
+        <div class="skeleton-stack">
+          <div class="skeleton skeleton--meta"></div>
+          <div class="skeleton skeleton--title"></div>
+          <div class="skeleton skeleton--text"></div>
+          <div class="skeleton skeleton--text skeleton--text-short"></div>
+        </div>
+      </div>
+      <div class="news-item news-item--skeleton" aria-hidden="true">
+        <div class="skeleton skeleton--avatar"></div>
+        <div class="skeleton-stack">
+          <div class="skeleton skeleton--meta"></div>
+          <div class="skeleton skeleton--title"></div>
+          <div class="skeleton skeleton--text"></div>
+          <div class="skeleton skeleton--text skeleton--text-short"></div>
+        </div>
+      </div>
+      <div class="news-item news-item--skeleton" aria-hidden="true">
+        <div class="skeleton skeleton--avatar"></div>
+        <div class="skeleton-stack">
+          <div class="skeleton skeleton--meta"></div>
+          <div class="skeleton skeleton--title"></div>
+          <div class="skeleton skeleton--text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="state-card" id="news-error" tabindex="-1" hidden>
+      <span class="state-kicker">Feed unavailable</span>
+      <h2>The wire is silent.</h2>
+      <p>Live world headlines could not be reached. The sources may be temporarily unavailable, or the server cannot connect to them.</p>
+      <button class="button button--light" id="news-retry" type="button">
+        Retry the feed
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V6H9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="state-card state-card--quiet" id="news-empty" tabindex="-1" hidden>
+      <span class="state-kicker">No stories</span>
+      <h2>Nothing to report yet.</h2>
+      <p id="news-empty-text">Refresh in a moment to scan the global wires again.</p>
+      <button class="button button--ghost" id="empty-clear" type="button">Refresh now</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="footer-wordmark">TAPE</span>
+        <p>One clean surface for the US market, its companies, the macro picture and the world around it.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Markets</a>
+        <a href="/companies">Companies</a>
+        <a href="/sentiment">Sentiment</a>
+        <a href="/world">World</a>
+      </nav>
+      <div class="footer-meta">
+        <span class="mono">US EDITION</span>
+        <span id="footer-year">2025</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Market data by Yahoo Finance · News via public RSS feeds</span>
+      <span>For information only. Not investment advice.</span>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript">TAPE needs JavaScript to load live world news. Please enable it and reload.</div>
+  </noscript>
+</body>
+</html>
