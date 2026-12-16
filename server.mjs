@@ -27,6 +27,7 @@ import {
   findCompany,
   getCompanyByTicker,
   shortCompanyName,
+  sectorForTicker,
 } from './lib/companies.mjs';
 
 // ---------------------------------------------------------------------------
@@ -188,14 +189,14 @@ const CROSS_ITEMS = Object.freeze(
 const MARKET_ITEMS = Object.freeze([...INDEX_ITEMS, ...CROSS_ITEMS]);
 
 const RATE_DEFS = Object.freeze([
-  { symbol: 'US2Y', group: 'us', name: 'US 2-year Treasury', code: '2Y', country: 'United States', decimals: 3 },
-  { symbol: 'US10Y', group: 'us', name: 'US 10-year Treasury', code: '10Y', country: 'United States', decimals: 3 },
-  { symbol: 'US30Y', group: 'us', name: 'US 30-year Treasury', code: '30Y', country: 'United States', decimals: 3 },
-  { symbol: 'GB10Y', group: 'sovereign', name: 'UK 10-year gilt', code: 'UK 10Y', country: 'United Kingdom', decimals: 3 },
-  { symbol: 'JP10Y', group: 'sovereign', name: 'Japan 10-year JGB', code: 'JP 10Y', country: 'Japan', decimals: 3 },
-  { symbol: 'FR10Y', group: 'sovereign', name: 'France 10-year OAT', code: 'FR 10Y', country: 'France', decimals: 3 },
-  { symbol: 'DE10Y', group: 'sovereign', name: 'Germany 10-year Bund', code: 'DE 10Y', country: 'Germany', decimals: 3 },
-  { symbol: 'AU10Y', group: 'sovereign', name: 'Australia 10-year bond', code: 'AU 10Y', country: 'Australia', decimals: 3 },
+  { symbol: 'US2Y', group: 'us', name: 'US 2-year Treasury', code: '2Y', country: 'United States', fred: 'DGS2', decimals: 3 },
+  { symbol: 'US10Y', group: 'us', name: 'US 10-year Treasury', code: '10Y', country: 'United States', fred: 'DGS10', decimals: 3 },
+  { symbol: 'US30Y', group: 'us', name: 'US 30-year Treasury', code: '30Y', country: 'United States', fred: 'DGS30', decimals: 3 },
+  { symbol: 'GB10Y', group: 'sovereign', name: 'UK 10-year gilt', code: 'UK 10Y', country: 'United Kingdom', fred: 'IRLTLT01GBM156N', decimals: 3 },
+  { symbol: 'JP10Y', group: 'sovereign', name: 'Japan 10-year JGB', code: 'JP 10Y', country: 'Japan', fred: 'IRLTLT01JPM156N', decimals: 3 },
+  { symbol: 'FR10Y', group: 'sovereign', name: 'France 10-year OAT', code: 'FR 10Y', country: 'France', fred: 'IRLTLT01FRM156N', decimals: 3 },
+  { symbol: 'DE10Y', group: 'sovereign', name: 'Germany 10-year Bund', code: 'DE 10Y', country: 'Germany', fred: 'IRLTLT01DEM156N', decimals: 3 },
+  { symbol: 'AU10Y', group: 'sovereign', name: 'Australia 10-year bond', code: 'AU 10Y', country: 'Australia', fred: 'IRLTLT01AUM156N', decimals: 3 },
 ]);
 
 const SOFR_DEF = Object.freeze({
@@ -204,6 +205,7 @@ const SOFR_DEF = Object.freeze({
   name: 'US overnight rate (SOFR)',
   code: 'SOFR',
   country: 'United States',
+  fred: 'SOFR',
   decimals: 2,
 });
 
@@ -831,6 +833,7 @@ function categorizeItem(item, category, context) {
       item.ticker = context.target.ticker || null;
       item.company = context.target.name || context.target.ticker || null;
       item.tags = context.target.ticker ? [context.target.ticker] : [];
+      item.sector = sectorForTicker(item.ticker);
       return true;
     }
     const matches = detectCompanies(text, { max: 2 });
@@ -838,6 +841,7 @@ function categorizeItem(item, category, context) {
     item.ticker = matches[0].ticker;
     item.company = matches[0].name;
     item.tags = matches.map((match) => match.ticker);
+    item.sector = sectorForTicker(item.ticker);
     return true;
   }
 
@@ -1406,6 +1410,92 @@ function composeRatesGroups(rateMap, sofr) {
   return groups;
 }
 
+const RATE_HISTORY_TTL = 6 * 60 * 60 * 1000;
+let rateHistoryCache = null;
+let rateHistoryExpires = 0;
+let rateHistoryInflight = null;
+
+function parseFredCsv(text) {
+  const lines = String(text || '').trim().split(/\r?\n/);
+  const points = [];
+  for (const line of lines.slice(1)) {
+    const [date, raw] = line.split(',');
+    if (!date || raw === undefined) continue;
+    const value = Number(raw);
+    const timestamp = Date.parse(date);
+    if (!Number.isFinite(value) || !Number.isFinite(timestamp)) continue;
+    points.push({ t: Math.round(timestamp / 1000), c: value });
+  }
+  return points.sort((a, b) => a.t - b.t);
+}
+
+async function fetchRateHistories() {
+  const definitions = [...RATE_DEFS, SOFR_DEF];
+  const histories = new Map();
+  await mapLimit(definitions, 6, async (definition) => {
+    if (!definition.fred) return;
+    try {
+      const text = await fetchText(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${definition.fred}`, {
+        timeout: 9000,
+        accept: 'text/csv, */*',
+      });
+      const points = parseFredCsv(text);
+      if (points.length >= 2) histories.set(definition.symbol, points);
+    } catch {
+      // The rate card falls back to the daily change only.
+    }
+  });
+  return histories;
+}
+
+async function getRateHistories() {
+  if (rateHistoryCache && now() < rateHistoryExpires) return rateHistoryCache;
+  if (rateHistoryInflight) return rateHistoryInflight;
+  const promise = (async () => {
+    const histories = await fetchRateHistories();
+    rateHistoryCache = histories;
+    rateHistoryExpires = now() + (histories.size ? RATE_HISTORY_TTL : HISTORY_RETRY);
+    return histories;
+  })();
+  rateHistoryInflight = promise;
+  try {
+    return await promise;
+  } finally {
+    if (rateHistoryInflight === promise) rateHistoryInflight = null;
+  }
+}
+
+function attachRatePeriods(rate, points) {
+  const source = Array.isArray(points) ? points : [];
+  const periods = {
+    '1D': {
+      changeBp: rate.changeBp,
+    },
+  };
+  for (const [label, years] of PERIOD_SPECS) {
+    if (source.length < 2) {
+      periods[label] = null;
+      continue;
+    }
+    const cutoff = now() - years * 365.25 * 24 * 60 * 60 * 1000;
+    let base = null;
+    for (const point of source) {
+      if (point.t * 1000 <= cutoff) base = point.c;
+      else break;
+    }
+    if (!Number.isFinite(base)) {
+      periods[label] = null;
+      continue;
+    }
+    periods[label] = {
+      changeBp: roundTo((rate.yield - base) * 100, 1),
+      fromYield: base,
+    };
+  }
+  rate.periods = periods;
+  return rate;
+}
+
 function parseCnbcRateQuote(quote) {
   const definition = RATE_DEFS.find((item) => item.symbol === quote.symbol);
   if (!definition) return null;
@@ -1477,6 +1567,12 @@ async function fetchRates() {
     warnings.push('SOFR overnight rate is unavailable');
   }
 
+  const rateHistories = await getRateHistories().catch(() => new Map());
+  for (const [symbol, rate] of rateMap) {
+    attachRatePeriods(rate, rateHistories.get(symbol));
+  }
+  if (sofr) attachRatePeriods(sofr, rateHistories.get(SOFR_DEF.symbol));
+
   return { groups: composeRatesGroups(rateMap, sofr), warnings };
 }
 
@@ -1491,23 +1587,42 @@ const DEMO_RATES = Object.freeze({
   AU10Y: { value: 4.666, previous: 4.665 },
 });
 
+function demoRateHistory(definition, value) {
+  const months = 132;
+  const nowSeconds = Math.floor(now() / 1000);
+  const points = [];
+  let hash = 0;
+  for (let index = 0; index < definition.symbol.length; index += 1) {
+    hash = (hash * 33 + definition.symbol.charCodeAt(index)) % 1000;
+  }
+  for (let index = 0; index < months; index += 1) {
+    const t = nowSeconds - (months - 1 - index) * 30.44 * 86400;
+    const drift = (index / months - 0.5) * 1.4;
+    const wave = Math.sin((index + hash) * 0.19) * 0.35;
+    points.push({ t: Math.round(t), c: roundTo(value + drift + wave, 3) });
+  }
+  points[points.length - 1].c = value;
+  return points;
+}
+
 function demoRates() {
   const rateMap = new Map();
   for (const definition of RATE_DEFS) {
     const sample = DEMO_RATES[definition.symbol] || { value: 4, previous: 4 };
-    rateMap.set(
-      definition.symbol,
-      rateEntry(
-        definition,
-        sample.value,
-        sample.previous,
-        sample.value - sample.previous,
-        isoNow(),
-        'Demo data',
-      ),
+    const entry = rateEntry(
+      definition,
+      sample.value,
+      sample.previous,
+      sample.value - sample.previous,
+      isoNow(),
+      'Demo data',
     );
+    rateMap.set(definition.symbol, attachRatePeriods(entry, demoRateHistory(definition, sample.value)));
   }
-  const sofr = rateEntry(SOFR_DEF, 4.13, 4.15, -0.02, isoNow(), 'Demo data');
+  const sofr = attachRatePeriods(
+    rateEntry(SOFR_DEF, 4.13, 4.15, -0.02, isoNow(), 'Demo data'),
+    demoRateHistory(SOFR_DEF, 4.13),
+  );
   return composeRatesGroups(rateMap, sofr);
 }
 
@@ -2124,6 +2239,7 @@ function demoItem(base, category, index, ticker = null, company = null) {
     publishedAt: new Date(now() - (base.minutesAgo || (index + 1) * 41) * 60000).toISOString(),
     ticker: ticker ?? base.ticker ?? null,
     company: company ?? base.company ?? null,
+    sector: sectorForTicker(ticker ?? base.ticker),
     tags: base.tags ? [...base.tags] : base.ticker ? [base.ticker] : [],
   };
 }
@@ -2387,12 +2503,14 @@ const CLEAN_ROUTES = {
   '/companies': 'companies.html',
   '/sentiment': 'sentiment.html',
   '/world': 'world.html',
+  '/options': 'options.html',
 };
 
 function cacheForFile(extension) {
-  return extension === '.html' || extension === '.htm'
-    ? 'no-cache'
-    : 'public, max-age=3600';
+  // HTML and app assets must revalidate so a new deploy is picked up on a
+  // normal reload. Images/fonts can stay cached for an hour.
+  if (['.html', '.htm', '.js', '.css', '.json'].includes(extension)) return 'no-cache';
+  return 'public, max-age=3600';
 }
 
 async function handleStatic(req, res, url) {

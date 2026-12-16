@@ -8,7 +8,7 @@ Deze uitleg is voor iemand die nog nooit een website of Node heeft gehost. Je he
 
 TAPE bestaat uit twee delen:
 
-1. **De zichtbare website** — de bestanden in de map `public/` (de vier pagina's, de opmaak en de grafiekjes).
+1. **De zichtbare website** — de bestanden in de map `public/` (de vijf pagina's, de opmaak en de grafiekjes).
 2. **Een klein serverprogramma** — `server.mjs`. Dat programma haalt koersen, rentes en nieuws op en bewaart de nieuwsberichten voor de website.
 
 **Node.js** is het programma dat `server.mjs` laat draaien. Render (de host die we hieronder gebruiken) heeft Node al. Je hoeft het dus niet zelf te installeren.
@@ -105,6 +105,33 @@ De eerste route is het duidelijkst.
 
 > Upload **niet** het bestand `tape.zip` zelf naar GitHub. Render kan een zip niet rechtstreeks als website starten.
 
+### 4.3 Mappen uploaden lukt niet?
+
+De uploadpagina van GitHub ondersteunt het slepen van mappen niet in elke browser. Safari en sommige versies van Firefox kunnen bijvoorbeeld alleen losse bestanden aannemen. Dat ligt niet aan je bestanden.
+
+**Mogelijkheid A — probeer Chrome of Edge**
+
+Gebruik Chrome of Edge, open de GitHub-uploadpagina en sleep de map `tape` (met daarin `package.json`) of de mappen `lib` en `public` naar het uploadvak. Niet elke browser ondersteunt dit.
+
+**Mogelijkheid B — GitHub Desktop (aanbevolen als A niet lukt)**
+
+GitHub Desktop is een programmaatje waarmee je bestanden en mappen zonder terminal kunt uploaden.
+
+1. Download GitHub Desktop van <https://desktop.github.com/> en installeer het.
+2. Log in met je GitHub-account.
+3. Klik op **File → Add Local Repository...**.
+4. Kies de uitgepakte map `tape` (de map waarin `package.json` staat).
+5. Als GitHub Desktop meldt dat het nog geen Git-repository is, kies dan voor **create a repository** / **Create repository here**.
+6. Je ziet de bestanden in het venster. Vul linksonder bij **Summary** in: `Initial commit`.
+7. Klik op **Commit to main**.
+8. Klik rechtsboven op **Publish repository**.
+9. Kies als naam `tape`. Laat **Keep this code private** eventueel aangevinkt als je de repository privé wilt houden.
+10. Klik op **Publish repository**.
+
+Daarna staat je project op GitHub en kun je bij Render verdergaan. Je hebt hiervoor geen terminal of programmeerkennis nodig.
+
+> Haal `tape.zip` eventueel uit de map `tape` voordat je commit. Dat bestand is niet nodig voor de website, maar het is ook niet schadelijk.
+
 ---
 
 ## 5. Render instellen
@@ -186,12 +213,71 @@ https://tape-xxxx.onrender.com/companies
 
 ### Wat de eerste pagina hoort te tonen
 
-- De **Global read**.
+- De **Global read · 1D** en direct daaronder **Global read · 1Y**.
 - De Amerikaanse indexen, inclusief **VIX**.
+- Bij elke koers een keuze voor **1D / 1Y / 5Y / 10Y** (1D = sinds vorige close; bij crypto 24 uur).
 - De wereldindexen, inclusief **AEX**.
 - De **Rates & yields**-sectie met US 2Y/10Y/30Y, SOFR en 10Y-rendementen van het VK, Japan, Frankrijk, Duitsland en Australië.
 - **Currencies**, **Crypto**, **Futures** en **Commodities**.
 - Bovenaan de vliegende navigatiebalk: **Rates → Currencies → Crypto → Futures → Commodities**.
+
+---
+
+## 6.1 De optiespagina en de dagelijkse data
+
+De pagina **Options** staat op:
+
+```text
+https://jouw-site.onrender.com/options
+```
+
+De pagina leest het bestand `public/options-data.json`. Een losse voorbeeldversie staat in `public/preview-options.html`. Daarin staan 1.000 bedrijven, gesorteerd op 52-weeks IV rank. Naast IV rank toont de pagina de huidige 30-daagse IV, de IV-percentile en de P/E (TTM).
+
+De data wordt dagelijks opnieuw opgebouwd door een **GitHub Actions-workflow**. Die staat in:
+
+```text
+.github/workflows/options-daily.yml
+```
+
+De workflow draait van maandag tot en met vrijdag om 22:30 UTC en gebruikt:
+
+```text
+scripts/refresh-options.mjs
+```
+
+Je hoeft daarvoor niets op Render in te stellen en je hebt geen API-key nodig.
+
+### Wat je moet uploaden
+
+Naast de gewone bestanden moeten deze onderdelen in de repository staan:
+
+```text
+.github/workflows/options-daily.yml
+scripts/refresh-options.mjs
+public/options.html
+public/options.js
+public/options-data.json
+```
+
+De map `.github` begint met een punt en is daardoor soms verborgen. Gebruik GitHub Desktop om de mappen `scripts` en `.github` mee te nemen; de gewone uploadpagina ondersteunt niet elke browser met mappen.
+
+### Een handmatige verversing
+
+1. Open je repository op GitHub.
+2. Klik op het tabblad **Actions**.
+3. Kies **Refresh options data**.
+4. Klik op **Run workflow**.
+5. Wacht tot de workflow klaar is. Daarna staat er een nieuwe commit en deployt Render opnieuw.
+
+Als de workflow niet draait, blijft de bestaande `options-data.json` staan. De pagina toont dan de datum van de laatste succesvolle refresh.
+
+### Databeperkingen
+
+- De IV-gegevens komen van de openbare pagina's van **OptionCharts**; er is geen officiële API-key gebruikt.
+- Options-pagina's van OptionCharts dekken Amerikaanse beursopties. Lokale opties buiten de VS worden niet meegenomen.
+- De lijst begint met de 1.000 grootste bedrijven wereldwijd en vult aan met de grootste Amerikaanse optiebare bedrijven als er minder dan 1.000 zijn.
+- P/E kan ontbreken bij bedrijven met negatieve winst of als de bron geen ratio geeft.
+- Bij een storing in de bron of een geblokkeerde workflow blijft de laatst opgeslagen lijst zichtbaar.
 
 ---
 
@@ -217,13 +303,70 @@ De website gebruikt publieke bronnen (Yahoo Finance, CNBC/Tradeweb, de New York 
 
 ## 8. Later aanpassingen doen
 
-Na de eerste deploy hoef je niet meer handmatig te uploaden.
+Je uploadt een aanpassing **niet naar Render**. Render kijkt naar GitHub. Zodra de GitHub-repository verandert, deployt Render automatisch opnieuw.
 
-1. Pas een bestand aan in GitHub (of upload een nieuw bestand).
-2. Klik op **Commit changes**.
-3. Render ziet de wijziging en deployt automatisch opnieuw.
+De makkelijkste manier is dus:
 
-Je kunt in Render ook handmatig **Manual Deploy → Deploy latest commit** kiezen.
+1. Je vraagt om een aanpassing.
+2. Je krijgt van mij de gewijzigde bestanden of een kleine zip met daarin de mappenstructuur.
+3. Je zet die op dezelfde plek in je GitHub-repository.
+4. GitHub slaat het op als commit.
+5. Render deployt automatisch opnieuw.
+
+Je hoeft bij een kleine aanpassing dus niet de hele website opnieuw te uploaden.
+
+### 8.1 Een bestaand bestand vervangen via de GitHub-website
+
+Dit is handig als er maar één of twee bestanden veranderen.
+
+1. Open je repository op GitHub.
+2. Klik op de map waarin het bestand staat. Bijvoorbeeld `public` voor `index.html`, of `public` voor `styles.css`.
+3. Klik op het bestand.
+4. Klik rechtsboven op het potloodje (**Edit this file**).
+5. Vervang de inhoud door de nieuwe inhoud die je hebt gekregen.
+6. Klik op **Commit changes**.
+7. Render ziet de commit en deployt opnieuw.
+
+Je kunt een bestaand bestand ook vervangen via **Add file → Upload files** als je eerst de juiste map opent. De mapstructuur moet kloppen:
+
+- `public/index.html` hoort in de map `public`.
+- `lib/companies.mjs` hoort in de map `lib`.
+- `server.mjs` hoort in de hoofdmap.
+
+Een bestand in de verkeerde map zetten heeft geen effect.
+
+### 8.2 Meerdere bestanden vervangen via GitHub Desktop
+
+Heb je via GitHub Desktop gepubliceerd? Dan werkt dit waarschijnlijk het fijnst.
+
+1. Pak de nieuwe zip uit of open de map met gewijzigde bestanden.
+2. Kopieer de gewijzigde bestanden naar de juiste plek in je bestaande `tape`-map.
+3. Kies **Replace** / **Vervangen** als je computer daarom vraagt.
+4. Open GitHub Desktop.
+5. Je ziet de gewijzigde bestanden in het venster.
+6. Vul een korte beschrijving in, bijvoorbeeld `Marktpagina bijgewerkt`.
+7. Klik op **Commit to main**.
+8. Klik bovenaan op **Push origin**.
+9. Render deployt daarna automatisch opnieuw.
+
+**Let op:** verwijder bij het vervangen nooit de verborgen map `.git` in je projectmap. Daarin zit de koppeling met GitHub. Overschrijven van bestanden is veilig; de hele map weggooien is dat niet.
+
+Upload een zip niet als zip naar GitHub. GitHub kan die niet als website starten. Alleen de uitgepakte bestanden tellen.
+
+### 8.3 Controleren na een aanpassing
+
+1. Open de Render-service.
+2. Wacht tot de nieuwe deploy **Live** staat.
+3. Open je website en ververs hard: **Ctrl+F5** (Windows) of **Cmd+Shift+R** (Mac).
+4. Test eventueel `/api/health` en de pagina die je hebt aangepast.
+
+### 8.4 Als automatische deploy niet start
+
+Ga in Render naar je service en kies **Manual Deploy → Deploy latest commit**.
+
+Als een wijziging niet goed werkt, kun je in Render bij **Deploys** een eerdere goede deploy openen en **Rollback** kiezen. In GitHub kun je de betreffende commit ook terugdraaien.
+
+###
 
 ---
 
@@ -248,5 +391,6 @@ Je hoeft geen domein te kopen. Wil je later bijvoorbeeld `tape.nl` gebruiken:
 5. Wachten tot **Live**.
 6. Je Render-adres openen en `/api/health` controleren.
 7. Bij toekomstige wijzigingen: in GitHub committen; Render deployt automatisch.
+8. De Options-pagina werkt via de dagelijkse GitHub Actions-workflow; de eerste `options-data.json` zit in de zip.
 
 Er is geen AI-dienst en geen API-key nodig. De nieuwssamenvattingen zijn korte stukjes tekst uit de RSS-bronnen; de “Three things to know”-kaart toont de drie nieuwste verhalen. De server haalt bij het laden van een nieuwspagina opnieuw de bronnen op en doet dat daarnaast automatisch elke vijf minuten.

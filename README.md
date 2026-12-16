@@ -1,6 +1,6 @@
 # TAPE
 
-A self-contained financial dashboard with a US core and a global lens: four quiet, fast
+A self-contained financial dashboard with a US core and a global lens: five quiet, fast
 pages with world index quotes, currencies, crypto, futures and commodities, plus a company news wire,
 macro sentiment and a global briefing.
 
@@ -32,7 +32,7 @@ PORT=3000 npm start
 DEMO=1 PORT=3000 npm start
 ```
 
-Open <http://localhost:3000>. Pages: `/`, `/companies`, `/sentiment`, `/world`.
+Open <http://localhost:3000>. Pages: `/`, `/companies`, `/sentiment`, `/world`, `/options`.
 
 No install step is required (there are no dependencies). `npm start` simply runs
 `node server.mjs`.
@@ -53,10 +53,11 @@ No install step is required (there are no dependencies). `npm start` simply runs
 
 | Page | Route | What it does |
 | --- | --- | --- |
-| Markets | `/` | 17 global indexes — US benchmarks (including VIX), AEX, Europe, Asia-Pacific and the Americas — plus currencies, crypto, futures and key commodities. US, UK, Japanese, French, German and Australian bond yields and SOFR are shown in a dedicated rates section. Each quote has a 1-day move and sparkline, with a global session read and a Wall Street clock. A sticky quick-jump bar under the header stays available while scrolling and moves straight to the currency, crypto, futures, commodities and rates panels. Refreshes every minute. |
-| Companies | `/companies` | A newest-first notification feed of headlines tied to US-listed public companies. A “Three things to know” brief selects the three newest stories (and follows search results). Search any US ticker or company name. Short summary, publisher, aggregator and outbound source link for each story. Refreshes every 5 minutes. |
+| Markets | `/` | 17 global indexes — US benchmarks (including VIX), AEX, Europe, Asia-Pacific and the Americas — plus currencies, crypto, futures and key commodities. US, UK, Japanese, French, German and Australian bond yields and SOFR are shown in a dedicated rates section. Each quote has a 1D/1Y/5Y/10Y selector, a matching sparkline and an explicit return-basis label. A 1D global read, a separate 1Y global read and a Wall Street clock sit above the US indexes. A sticky quick-jump bar under the header stays available while scrolling and moves straight to the rates, currency, crypto, futures and commodities panels. Refreshes every minute. |
+| Companies | `/companies` | A newest-first notification feed of headlines tied to US-listed public companies. A “Three things to know” brief ranks stories by source authority, market keywords and recency (and follows search results and filters). Search any US ticker or company name. Short summary, publisher, aggregator and outbound source link for each story. Refreshes every 5 minutes. |
 | Sentiment | `/sentiment` | The bigger financial picture: Fed/rates, banks, inflation, government/fiscal policy, labor and energy. Same brief and notification layout, filterable by theme. Refreshes every 5 minutes. |
 | World | `/world` | Globally important news with a market-impact lens: geopolitics, trade, energy, elections, conflict, and other world stories. Same brief, layout and timing. |
+| Options | `/options` | The 1,000 largest optionable companies, ranked descending by 52-week IV rank. Columns: market cap, current 30-day IV, 52-week IV percentile and P/E (TTM). Search by company, ticker or country. Rebuilt daily by the options-data workflow. |
 
 **Automatic scan:** every page load asks the backend for a snapshot. News pages send
 `fresh=1` to bypass the short news cache; the backend fetches the relevant feeds,
@@ -69,17 +70,24 @@ partial name. The full exchange-listed US directory comes from the NASDAQ Trader
 files (cached 12 h, with SEC and embedded fallbacks), so any US-listed ticker can be
 queried even if it is not in the default news feed's company dictionary.
 
-**No AI service is required.** The “Three things to know” brief takes the three newest
-items from the current feed, search or filter; summaries are extractive snippets from
-the RSS description. The Node server does the fetching and parsing, so there are no AI
-keys, prompts or per-request model costs.
+**No AI service is required.** The “Three things to know” brief uses a transparent
+rule score (source, market keywords, recency) to pick three items from the current feed,
+search or filter; summaries are extractive snippets from the RSS description. The Node
+server does the fetching and parsing, so there are no AI keys, prompts or per-request
+model costs. News pages add source, date, sector and watchlist filters; watchlist entries
+live in browser `localStorage`. Market cards and rows carry an “as of” tooltip and a
+regional weekday-session strip. Rate rows add 1Y/5Y/10Y changes from FRED history.
 
 ### Static preview (one file)
 
-`public/preview.html` is a **single self-contained preview** of the full interface. It
-contains all four pages, the visual system, sample quotes/headlines, a working demo
+`public/preview.html` is a **single self-contained preview** of the market/news interface. It
+contains the main market snapshot, the visual system, sample quotes/headlines, a working demo
 company search, sentiment filters and page navigation. CSS and sample data are embedded,
-so it works when opened directly or uploaded alone to any static host.
+so it works when opened directly or uploaded alone to any static host. The live-only
+watchlist stars and source/date/sector/watchlist news filters are included in the
+preview. The live-only regional session strip and the live Options page are not part of
+this static snapshot. A separate self-contained Options snapshot is available at
+`public/preview-options.html` and is linked from the preview navigation.
 
 It is deliberately sample-only: no live feeds are connected, article links are disabled,
 and scan labels say “Static preview”. Open it locally, or run the server and visit
@@ -170,7 +178,14 @@ All API responses are `application/json; charset=utf-8` and send
   `/v8/finance/chart/<symbol>?range=1mo&interval=1d` requests with a concurrency limit of
   6. Each request has an 8 s timeout.
 * `change` is computed from the **last two valid closes** (null/NaN closes skipped);
-  `spark` is the last ~24 valid closes; `asOf` is the latest quote timestamp.
+  `spark` is the last ~24 daily closes; `asOf` is the latest quote timestamp.
+* Each item also carries `periods` with `1D`, `1Y`, `5Y` and `10Y` entries and a monthly
+  `history` (`{t:[unix seconds], c:[closes]}`). 1D is the change since the previous close (labelled 24-hour change for crypto);
+  1Y/5Y/10Y are cumulative price returns from a monthly 10-year history. Periods with
+  insufficient history are `null` and the frontend disables that option. Long histories
+  are cached for **6 hours** (the daily quotes still refresh every 45 s).
+* Rates are current yields, not price-return series; the Rates panel is therefore not
+  part of the 1D/1Y/5Y/10Y switch.
 * `groups` is the display grouping (US, Netherlands, Europe, Asia-Pacific, Americas) and
   `crossAsset` holds the four cross-asset panels. `indices` is a flat list for clients
   that only need the index quotes. Items include `code`, `decimals` and `pricePrefix`
@@ -312,12 +327,14 @@ Use this as the platform health check (Render, Fly, Docker `HEALTHCHECK`, etc.).
 | `/companies` | `public/companies.html` |
 | `/sentiment` | `public/sentiment.html` |
 | `/world` | `public/world.html` |
+| `/options` | `public/options.html` |
 
 Any other file in `public/` is served directly (`/styles.css`, `/app.js`,
 `/favicon.svg`, `/robots.txt`, fonts, images, …).
 
-* HTML is sent with `Cache-Control: no-cache`; other assets with
-  `Cache-Control: public, max-age=3600`.
+* HTML, CSS and JavaScript are sent with `Cache-Control: no-cache` so a new
+  deploy is picked up on a normal reload. The shared app assets also carry a
+  `?v=20261216b` query to bust older caches once. Images/fonts keep a 1-hour cache.
 * Content types are mapped explicitly (HTML, CSS, JS, JSON, SVG, images, fonts, …).
 * `HEAD` is supported. Unknown routes return a small `404` HTML page.
 * Requests are resolved inside `public/`; encoded traversal (`..`, `%2e%2e`, encoded
@@ -333,6 +350,9 @@ Any other file in `public/` is served directly (`/styles.css`, `/app.js`,
 | Yahoo Finance | `query1.finance.yahoo.com` (`query2` fallback) | indexes, FX, crypto, futures and commodities / `Yahoo Finance` |
 | CNBC / Tradeweb | `quote.cnbc.com` public quote feed | US and international bond yields / `CNBC / Tradeweb` |
 | New York Fed | `markets.newyorkfed.org` | SOFR overnight rate / `Federal Reserve Bank of New York` |
+| FRED | `fred.stlouisfed.org/graph/fredgraph.csv` | 1Y/5Y/10Y rate history / `FRED` |
+| OptionCharts | `optioncharts.io` public option pages | IV rank, 30-day IV, IV percentile and P/E / `OptionCharts` |
+| CompaniesMarketCap | `companiesmarketcap.com` daily CSV | market caps and country / `CompaniesMarketCap` |
 | Bing News | `bing.com/news/search?...&format=RSS` | snippets / `Bing News` |
 | Google News | `news.google.com/rss/search?...` | headlines / `Google News` |
 | Yahoo Finance top stories | `finance.yahoo.com/news/rssindex` | `Yahoo Finance` |
@@ -414,6 +434,32 @@ Put Nginx/Caddy in front for TLS; proxy `/` to `127.0.0.1:3000`.
 
 ---
 
+## Options page data
+
+The Options page is static and reads `public/options-data.json`. A GitHub Actions workflow
+(`.github/workflows/options-daily.yml`) rebuilds that file every weekday at 22:30 UTC;
+the workflow can also be started manually with **Run workflow**.
+
+Universe and sources:
+
+- **Universe:** the 1,000 largest companies by market cap from CompaniesMarketCap, keeping
+  names whose calls and puts are covered by OptionCharts. If fewer than 1,000 qualify,
+  the largest US-listed optionable companies are appended.
+- **IV rank / 30-day IV / IV percentile:** OptionCharts public option pages. IV rank is the
+  current 30-day IV relative to its one-year high/low range; IV percentile is the share of
+  the past year with lower IV.
+- **P/E (TTM):** OptionCharts' price-to-earnings ratio; left blank where the source reports no positive ratio (for example negative earnings).
+- **Market cap / country:** CompaniesMarketCap.
+
+The refresh is intentionally conservative: it uses public pages without an API key,
+throttles requests, retries and leaves the previous file in place when it cannot build a
+full list. OptionCharts coverage is US-listed options, so local-only listings are not
+included. The page labels the list and its sources and is research information, not a
+recommendation.
+
+The page uses the same navigation, clock and typography as the rest of TAPE. Its table is
+sorted by 52-week IV rank descending, so the most volatile names appear first.
+
 ## Project structure
 
 ```
@@ -421,7 +467,12 @@ Put Nginx/Caddy in front for TLS; proxy `/` to `127.0.0.1:3000`.
 ├── server.mjs          HTTP server, API routes, RSS/market logic, caches
 ├── lib/
 │   └── companies.mjs   ~140 US-listed companies, detection + query helpers
-├── public/             frontend (four pages + standalone preview.html, served as-is)
+├── public/             frontend (five pages + standalone preview.html, served as-is)
+│   ├── options.html    Options radar page
+│   └── options-data.json  daily 1,000-row options snapshot
+├── scripts/
+│   └── refresh-options.mjs  OptionCharts + market-cap refresh
+├── .github/workflows/options-daily.yml  daily GitHub Actions refresh
 ├── package.json        type: module, Node >= 20, npm start
 ├── render.yaml         optional Render blueprint
 ├── Dockerfile          node:22-alpine production image
@@ -443,6 +494,9 @@ false positives such as “the visa application” or “the target price”. Al
 | Data | Fresh TTL | Last-good / stale | Key |
 | --- | --- | --- | --- |
 | Market snapshot (49 quotes + rates) | 45 s | 6 h | single snapshot |
+| 10-year monthly price history | 6 h | 6 h | single snapshot |
+| Rate history (FRED) | 6 h | 6 h | single snapshot |
+| Options data | daily workflow | previous file | `options-data.json` |
 | News | 3 min | 6 h | `category + q` |
 | US symbol directory | 12 h | retries after 5 min on failure | single directory |
 
