@@ -1147,14 +1147,16 @@ function parseChart(result, decimals = 2) {
   const spark = points.slice(-24).map((point) => roundTo(point.c, decimals));
   const asOf = isoSeconds(last.t) || isoSeconds(result.meta && result.meta.regularMarketTime);
 
-  return { price, previousClose, change, changePercent, spark, asOf };
+  return { price, previousClose, change, changePercent, spark, asOf, points };
 }
 
-async function fetchChart(symbol, decimals = 2) {
+async function fetchChart(symbol, decimals = 2, options = {}) {
+  const range = options.range || '1mo';
+  const interval = options.interval || '1d';
   const errors = [];
   const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
   for (const host of hosts) {
-    const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?range=1mo&interval=1d`;
+    const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
     try {
       const text = await fetchText(url, { timeout: MARKET_TIMEOUT, accept: 'application/json, */*' });
       const data = JSON.parse(text);
@@ -1168,7 +1170,9 @@ async function fetchChart(symbol, decimals = 2) {
   throw new Error(errors.join('; '));
 }
 
-async function fetchSparkBatch(definitions) {
+async function fetchSparkBatch(definitions, options = {}) {
+  const range = options.range || '1mo';
+  const interval = options.interval || '1d';
   const quotes = new Map();
   const chunks = [];
   for (let index = 0; index < definitions.length; index += 12) {
@@ -1177,7 +1181,7 @@ async function fetchSparkBatch(definitions) {
 
   const requests = chunks.map(async (chunk) => {
     const symbols = chunk.map((item) => encodeURIComponent(item.symbol)).join(',');
-    const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${symbols}&range=1mo&interval=1d&includeTimestamps=true&indicators=close`;
+    const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${symbols}&range=${range}&interval=${interval}&includeTimestamps=true&indicators=close`;
     const text = await fetchText(url, { timeout: MARKET_TIMEOUT, accept: 'application/json, */*' });
     const data = JSON.parse(text);
     const results = data && data.spark && data.spark.result;
@@ -1250,6 +1254,114 @@ async function fetchQuotes(definitions) {
   });
 
   return { quotes, failures };
+}
+
+const HISTORY_TTL = 6 * 60 * 60 * 1000;
+const HISTORY_RETRY = 10 * 60 * 1000;
+const PERIOD_SPECS = Object.freeze([
+  ['1Y', 1],
+  ['5Y', 5],
+  ['10Y', 10],
+]);
+
+let historyCache = null;
+let historyExpires = 0;
+let historyInflight = null;
+
+async function fetchHistories(definitions) {
+  const histories = new Map();
+
+  try {
+    const batch = await fetchSparkBatch(definitions, { range: '10y', interval: '1mo' });
+    for (const [symbol, quote] of batch) {
+      if (Array.isArray(quote.points) && quote.points.length >= 2) {
+        histories.set(symbol, quote.points);
+      }
+    }
+  } catch {
+    // Fall back to individual history requests below.
+  }
+
+  const missing = definitions.filter((definition) => !histories.has(definition.symbol));
+  await mapLimit(missing, 6, async (definition) => {
+    try {
+      const quote = await fetchChart(definition.symbol, definition.decimals, {
+        range: '10y',
+        interval: '1mo',
+      });
+      if (Array.isArray(quote.points) && quote.points.length >= 2) {
+        histories.set(definition.symbol, quote.points);
+      }
+    } catch {
+      // The period options for this instrument stay unavailable.
+    }
+  });
+
+  return histories;
+}
+
+async function getHistories() {
+  if (historyCache && now() < historyExpires) return historyCache;
+  if (historyInflight) return historyInflight;
+
+  const promise = (async () => {
+    const histories = await fetchHistories(MARKET_ITEMS);
+    historyCache = histories;
+    historyExpires = now() + (histories.size ? HISTORY_TTL : HISTORY_RETRY);
+    return histories;
+  })();
+
+  historyInflight = promise;
+  try {
+    return await promise;
+  } finally {
+    if (historyInflight === promise) historyInflight = null;
+  }
+}
+
+function attachPeriods(quote, points) {
+  const source = Array.isArray(points)
+    ? points
+        .filter((point) => Number.isFinite(point.t) && Number.isFinite(point.c))
+        .sort((a, b) => a.t - b.t)
+    : [];
+  const periods = {
+    '1D': {
+      change: quote.change,
+      changePercent: quote.changePercent,
+    },
+  };
+
+  for (const [label, years] of PERIOD_SPECS) {
+    if (source.length < 2) {
+      periods[label] = null;
+      continue;
+    }
+    const cutoff = now() - years * 365.25 * 24 * 60 * 60 * 1000;
+    let base = null;
+    for (const point of source) {
+      if (point.t * 1000 <= cutoff) base = point.c;
+      else break;
+    }
+    if (!Number.isFinite(base) || !base) {
+      periods[label] = null;
+      continue;
+    }
+    const change = quote.price - base;
+    periods[label] = {
+      change: roundTo(change, quote.decimals || 2),
+      changePercent: round2((change / base) * 100),
+    };
+  }
+
+  quote.periods = periods;
+  if (source.length) {
+    quote.history = {
+      t: source.map((point) => point.t),
+      c: source.map((point) => point.c),
+    };
+  }
+  return quote;
 }
 
 function rateEntry(definition, value, previous, change, asOf, source) {
@@ -1540,10 +1652,31 @@ function composeMarketPayload({ quotes, warnings, asOf, rates = [] }) {
   };
 }
 
+function demoHistory(definition, price) {
+  let hash = 0;
+  for (let index = 0; index < definition.symbol.length; index += 1) {
+    hash = (hash * 31 + definition.symbol.charCodeAt(index)) % 100000;
+  }
+  const annual = 0.025 + (hash % 9) / 100;
+  const months = 132;
+  const nowSeconds = Math.floor(now() / 1000);
+  const start = price / (1 + annual) ** 10;
+  const points = [];
+  for (let index = 0; index < months; index += 1) {
+    const t = nowSeconds - (months - 1 - index) * 30.44 * 86400;
+    const trend = start * (1 + annual) ** (index / 12);
+    const wave = 1 + Math.sin((index + hash) * 0.37) * 0.025;
+    points.push({ t: Math.round(t), c: roundTo(trend * wave, definition.decimals || 2) });
+  }
+  points[points.length - 1].c = price;
+  return points;
+}
+
 function demoMarket() {
   const quotes = new Map();
   for (const definition of MARKET_ITEMS) {
-    quotes.set(definition.symbol, quoteEntry(definition, demoQuote(definition)));
+    const quote = quoteEntry(definition, demoQuote(definition));
+    quotes.set(definition.symbol, attachPeriods(quote, demoHistory(definition, quote.price)));
   }
   const payload = composeMarketPayload({
     quotes,
@@ -1556,11 +1689,15 @@ function demoMarket() {
 }
 
 async function buildMarket() {
-  const [quoteResult, rateResult] = await Promise.all([
+  const [quoteResult, rateResult, histories] = await Promise.all([
     fetchQuotes(MARKET_ITEMS),
     fetchRates(),
+    getHistories().catch(() => new Map()),
   ]);
   const { quotes, failures } = quoteResult;
+  for (const [symbol, quote] of quotes) {
+    attachPeriods(quote, histories.get(symbol));
+  }
   const warnings = [
     ...failures.map(
       ({ definition }) => `${definition.name || definition.symbol} is unavailable right now`,
