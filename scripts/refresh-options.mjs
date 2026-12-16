@@ -153,6 +153,12 @@ async function fetchCompanyList(url, limit) {
     .filter((row) => row.marketCap !== null);
 }
 
+function ratioStat(html, label) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = html.match(new RegExp(`${escaped}[\\s\\S]{0,900}?>\\s*([0-9.]+)`, 'i'));
+  return match ? numberFrom(match[1]) : null;
+}
+
 async function fetchOverview(row) {
   const symbols = [optionChartsSymbol(row.symbol), row.symbol];
   for (const symbol of [...new Set(symbols)]) {
@@ -164,8 +170,10 @@ async function fetchOverview(row) {
       const ivRank = stat(html, 'IV Rank');
       const ivPercentile = stat(html, 'IV Percentile');
       const iv = stat(html, 'Implied Volatility (30d)');
+      // The first "Put-Call Ratio" block on the overview is the open-interest ratio.
+      const putCall = ratioStat(html, 'Put-Call Ratio');
       if (ivRank === null || ivPercentile === null || iv === null) continue;
-      return { ...row, fetchSymbol: symbol, iv, ivRank, ivPercentile };
+      return { ...row, fetchSymbol: symbol, iv, ivRank, ivPercentile, putCall };
     } catch {
       // Try the next spelling (e.g. BRK-B vs BRK.B).
     }
@@ -262,6 +270,7 @@ async function main() {
     ivRank: row.ivRank,
     ivPercentile: row.ivPercentile,
     iv: row.iv,
+    putCall: row.putCall ?? null,
     peTtm: peValues[index],
   }));
 
@@ -283,6 +292,7 @@ async function main() {
         ivRank: 'OptionCharts 1-year IV rank (30-day IV vs 1-year range)',
         iv: 'OptionCharts 30-day implied volatility (%)',
         ivPercentile: 'OptionCharts 52-week IV percentile',
+        putCall: 'OptionCharts Put/Call open interest ratio',
         peTtm: 'OptionCharts Price-Earnings Ratio (TTM)',
       },
     },
