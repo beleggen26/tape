@@ -87,6 +87,9 @@
     ],
   };
 
+  const MARKET_PERIODS = ["1D", "1Y", "5Y", "10Y"];
+  const PERIOD_YEARS = { "1Y": 1, "5Y": 5, "10Y": 10 };
+
   const INDEX_CODES = {
     "^GSPC": "SPX",
     "^IXIC": "COMP",
@@ -106,6 +109,7 @@
       controller: null,
       lastLoad: 0,
       retryPending: false,
+      periods: new Map(),
     },
     news: {
       data: null,
@@ -484,6 +488,93 @@
      Markets page
      --------------------------------------------------------- */
 
+  function periodData(item, period) {
+    if (period === "1D") {
+      return item.periods && item.periods["1D"]
+        ? item.periods["1D"]
+        : { change: item.change, changePercent: item.changePercent };
+    }
+    return item.periods && item.periods[period] ? item.periods[period] : null;
+  }
+
+  function selectedPeriod(item) {
+    const selected = state.market.periods.get(item.symbol) || "1D";
+    return periodData(item, selected) ? selected : "1D";
+  }
+
+  function periodNote(period, item) {
+    switch (period) {
+      case "1Y":
+        return "1-year price return";
+      case "5Y":
+        return "5-year price return";
+      case "10Y":
+        return "10-year price return";
+      default:
+        return item && item.kind === "crypto"
+          ? "24-hour change"
+          : "Since last close";
+    }
+  }
+
+  function periodPercent(item, period) {
+    const data = periodData(item, period);
+    return data ? Number(data.changePercent) : Number.NaN;
+  }
+
+  function periodSelectMarkup(item, kind) {
+    const period = selectedPeriod(item);
+    const options = MARKET_PERIODS.map((value) => {
+      const available = Boolean(periodData(item, value));
+      return `<option value="${value}"${value === period ? " selected" : ""}${
+        available ? "" : " disabled"
+      }>${value}</option>`;
+    }).join("");
+
+    return `<select class="period-select" data-period-select data-symbol="${escapeHTML(
+      item.symbol
+    )}" data-kind="${kind}" aria-label="Time period for ${escapeHTML(
+      item.name || item.symbol
+    )}" title="${escapeHTML(periodNote(period, item))}">${options}</select>`;
+  }
+
+  function sampleSeries(values, limit = 40) {
+    if (!Array.isArray(values) || values.length <= limit) return values;
+    const sampled = [];
+    for (let index = 0; index < limit; index += 1) {
+      const position = Math.round((index * (values.length - 1)) / (limit - 1));
+      sampled.push(values[position]);
+    }
+    return sampled;
+  }
+
+  function periodSparkline(item, period) {
+    if (period === "1D") return item.spark || [];
+    const years = PERIOD_YEARS[period];
+    if (!years || !item.history || !Array.isArray(item.history.t)) {
+      return item.spark || [];
+    }
+    const cutoff = Date.now() / 1000 - years * 365.25 * 86400;
+    const values = [];
+    let lastTimestamp = 0;
+    for (let index = 0; index < item.history.t.length; index += 1) {
+      const timestamp = Number(item.history.t[index]);
+      const value = Number(item.history.c[index]);
+      if (!Number.isFinite(timestamp) || !Number.isFinite(value)) continue;
+      if (timestamp >= cutoff) {
+        values.push(value);
+        lastTimestamp = timestamp;
+      }
+    }
+    if (Number.isFinite(item.price)) {
+      const nowSeconds = Date.now() / 1000;
+      if (!values.length || lastTimestamp < nowSeconds - 86400) {
+        values.push(item.price);
+      }
+    }
+    return values.length >= 2 ? sampleSeries(values, 40) : item.spark || [];
+  }
+
   function buildSparkline(values) {
     const numbers = Array.isArray(values)
       ? values
@@ -526,14 +617,21 @@
   }
 
   function renderIndexCard(index) {
-    const percent = effectivePercent(index);
+    const period = selectedPeriod(index);
+    const stats = periodData(index, period) || {
+      change: index.change,
+      changePercent: index.changePercent,
+    };
+    const percent = Number(stats.changePercent);
     const direction = trendFor(percent);
     const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "—";
     const code =
       index.code || INDEX_CODES[index.symbol] || String(index.symbol || "").replace("^", "");
 
     return `
-      <article class="index-card is-${direction}${index.excludeFromBreadth ? " is-volatility" : ""}">
+      <article class="index-card is-${direction}${index.excludeFromBreadth ? " is-volatility" : ""}" data-market-symbol="${escapeHTML(
+      index.symbol
+    )}" data-market-kind="index">
         <div class="index-head">
           <h2 class="index-name">${escapeHTML(index.name || code)}</h2>
           <span class="index-symbol">${escapeHTML(code)}</span>
@@ -543,12 +641,12 @@
           <span class="index-pct"><span aria-hidden="true">${arrow}</span>${formatPercent(
       percent
     )}</span>
-          <span class="index-points">${formatPoints(index.change)}</span>
+          <span class="index-points">${formatPoints(stats.change)}</span>
         </div>
-        ${buildSparkline(index.spark)}
+        ${buildSparkline(periodSparkline(index, period))}
         <div class="index-foot">
-          <span>vs. previous close</span>
-          <span>1D</span>
+          <span>${periodNote(period, index)}</span>
+          ${periodSelectMarkup(index, "index")}
         </div>
       </article>`;
   }
@@ -591,14 +689,21 @@
   }
 
   function renderWorldIndexCard(index) {
-    const percent = effectivePercent(index);
+    const period = selectedPeriod(index);
+    const stats = periodData(index, period) || {
+      change: index.change,
+      changePercent: index.changePercent,
+    };
+    const percent = Number(stats.changePercent);
     const direction = trendFor(percent);
     const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "—";
     const code = index.code || String(index.symbol || "").replace("^", "");
     const isHome = index.group === "netherlands" || index.symbol === "^AEX";
 
     return `
-      <article class="world-index is-${direction}${isHome ? " is-home" : ""}">
+      <article class="world-index is-${direction}${isHome ? " is-home" : ""}" data-market-symbol="${escapeHTML(
+      index.symbol
+    )}" data-market-kind="index">
         <div class="world-index__head">
           <span class="world-region">${escapeHTML(index.region || index.groupLabel || "Global")}</span>
           <span class="world-index__right">
@@ -612,21 +717,29 @@
           <span class="world-change"><span aria-hidden="true">${arrow}</span>${formatPercent(
       percent
     )}</span>
-          <span class="world-points">${formatPoints(index.change)}</span>
+          <span class="world-points">${formatPoints(stats.change)}</span>
+          ${periodSelectMarkup(index, "index")}
         </div>
-        ${buildSparkline(index.spark)}
+        ${buildSparkline(periodSparkline(index, period))}
       </article>`;
   }
 
   function renderAssetRow(item) {
-    const percent = effectivePercent(item);
+    const period = selectedPeriod(item);
+    const stats = periodData(item, period) || {
+      change: item.change,
+      changePercent: item.changePercent,
+    };
+    const percent = Number(stats.changePercent);
     const direction = trendFor(percent);
     const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "—";
     const code = item.code || String(item.symbol || "").replace(/=.*$/, "");
     const name = item.name || code;
 
     return `
-      <div class="asset-row is-${direction}" title="${escapeHTML(name)}">
+      <div class="asset-row is-${direction}" data-market-symbol="${escapeHTML(
+      item.symbol
+    )}" data-market-kind="asset" title="${escapeHTML(`${name} · ${periodNote(period, item)}`)}">
         <div class="asset-id">
           <span class="asset-code">${escapeHTML(code)}</span>
           <span class="asset-name">${escapeHTML(name)}</span>
@@ -637,7 +750,8 @@
       percent
     )}</span>
         </div>
-        ${buildMiniSparkline(item.spark)}
+        ${buildMiniSparkline(periodSparkline(item, period))}
+        ${periodSelectMarkup(item, "asset")}
       </div>`;
   }
 
@@ -782,33 +896,10 @@
     const readout = $("#session-readout");
     if (readout) readout.hidden = false;
 
-    const read = buildMarketRead(indices);
-    const summary = $("#market-summary");
-    const leader = $("#fact-leader");
-    const laggard = $("#fact-laggard");
-    const breadth = $("#fact-breadth");
-
-    if (summary) summary.textContent = read.copy;
-
-    if (leader && read.leader) {
-      leader.textContent = `${read.leader.name} ${formatPercent(
-        effectivePercent(read.leader)
-      )}`;
-      leader.className = `fact-value is-${trendFor(
-        effectivePercent(read.leader)
-      )}`;
-    }
-
-    if (laggard && read.laggard) {
-      laggard.textContent = `${read.laggard.name} ${formatPercent(
-        effectivePercent(read.laggard)
-      )}`;
-      laggard.className = `fact-value is-${trendFor(
-        effectivePercent(read.laggard)
-      )}`;
-    }
-
-    if (breadth) breadth.textContent = `${read.higher} of ${read.total} higher`;
+    const readoutYear = $("#session-readout-year");
+    if (readoutYear) readoutYear.hidden = false;
+    renderReadout(buildMarketRead(indices, "1D"), "");
+    renderReadout(buildMarketRead(indices, "1Y"), "-year");
 
     const liveLabel = $("#market-live-label");
     const updated = $("#market-updated");
@@ -852,46 +943,99 @@
     }
   }
 
-  function buildMarketRead(indices) {
+  function buildMarketRead(indices, period = "1D") {
     const breadthIndices = indices.filter(
       (index) => index.excludeFromBreadth !== true
     );
-    const basis = breadthIndices.length ? breadthIndices : indices;
-    if (!basis.length) {
+    const entries = breadthIndices
+      .map((item) => ({ item, percent: periodPercent(item, period) }))
+      .filter((entry) => Number.isFinite(entry.percent));
+
+    if (!entries.length) {
       return {
-        copy: "Waiting for index data.",
+        period,
+        copy:
+          period === "1Y"
+            ? "Waiting for one-year price history."
+            : "Waiting for index data.",
         leader: null,
         laggard: null,
+        leaderPercent: null,
+        laggardPercent: null,
         higher: 0,
         total: 0,
       };
     }
 
-    const sorted = [...basis].sort(
-      (a, b) => effectivePercent(b) - effectivePercent(a)
-    );
-    const leader = sorted[0];
-    const laggard = sorted[sorted.length - 1];
-    const higher = basis.filter((index) => effectivePercent(index) > 0).length;
-    const lower = basis.filter((index) => effectivePercent(index) < 0).length;
-    const total = basis.length;
-    const leaderMove = formatAbsolutePercent(effectivePercent(leader));
-    const laggardMove = formatAbsolutePercent(effectivePercent(laggard));
+    const sorted = [...entries].sort((a, b) => b.percent - a.percent);
+    const leader = sorted[0].item;
+    const laggard = sorted[sorted.length - 1].item;
+    const leaderPercent = sorted[0].percent;
+    const laggardPercent = sorted[sorted.length - 1].percent;
+    const higher = entries.filter((entry) => entry.percent > 0).length;
+    const lower = entries.filter((entry) => entry.percent < 0).length;
+    const total = entries.length;
+    const leaderMove = formatAbsolutePercent(leaderPercent);
+    const laggardMove = formatAbsolutePercent(laggardPercent);
+    const lead =
+      period === "1Y" ? "Over the past year" : "Since the previous close";
 
     let copy;
     if (higher === total) {
-      copy = `Global markets are higher across the board. The ${leader.name} leads, up ${leaderMove}, and all ${total} benchmarks are in the green.`;
+      copy = `${lead}, global markets are higher across the board. The ${leader.name} leads, up ${leaderMove}, and all ${total} benchmarks are in the green.`;
     } else if (lower === total) {
-      copy = `Global markets are lower across the board. The ${laggard.name} is the weakest, down ${laggardMove}, with all ${total} benchmarks in the red.`;
+      copy = `${lead}, global markets are lower across the board. The ${laggard.name} is the weakest, down ${laggardMove}, with all ${total} benchmarks in the red.`;
     } else if (higher === 0) {
-      copy = `Global benchmarks are mixed, with no clear bid. The ${leader.name} is the relative leader at ${formatPercent(
-        effectivePercent(leader)
+      copy = `${lead}, global benchmarks are mixed, with no clear bid. The ${leader.name} is the relative leader at ${formatPercent(
+        leaderPercent
       )}.`;
     } else {
-      copy = `${higher} of ${total} global benchmarks are higher. The ${leader.name} leads, up ${leaderMove}, while the ${laggard.name} lags, down ${laggardMove}.`;
+      copy = `${lead}, ${higher} of ${total} global benchmarks are higher. The ${leader.name} leads, up ${leaderMove}, while the ${laggard.name} lags, down ${laggardMove}.`;
     }
 
-    return { copy, leader, laggard, higher, total };
+    return {
+      period,
+      copy,
+      leader,
+      laggard,
+      leaderPercent,
+      laggardPercent,
+      higher,
+      total,
+    };
+  }
+
+  function renderReadout(read, suffix = "") {
+    const summary = $(`#market-summary${suffix}`);
+    const leader = $(`#fact-leader${suffix}`);
+    const laggard = $(`#fact-laggard${suffix}`);
+    const breadth = $(`#fact-breadth${suffix}`);
+
+    if (summary) summary.textContent = read.copy;
+
+    if (leader) {
+      leader.textContent = read.leader
+        ? `${read.leader.name} ${formatPercent(read.leaderPercent)}`
+        : "—";
+      leader.className = read.leader
+        ? `fact-value is-${trendFor(read.leaderPercent)}`
+        : "fact-value";
+    }
+
+    if (laggard) {
+      laggard.textContent = read.laggard
+        ? `${read.laggard.name} ${formatPercent(read.laggardPercent)}`
+        : "—";
+      laggard.className = read.laggard
+        ? `fact-value is-${trendFor(read.laggardPercent)}`
+        : "fact-value";
+    }
+
+    if (breadth) {
+      breadth.textContent = read.total
+        ? `${read.higher} of ${read.total} higher`
+        : "—";
+    }
   }
 
   function renderMarket(payload) {
@@ -977,7 +1121,38 @@
     }
   }
 
+  function handleMarketPeriodChange(event) {
+    const select = event.target.closest("select[data-period-select]");
+    if (!select || !state.market.data) return;
+
+    const symbol = select.dataset.symbol;
+    const kind = select.dataset.kind;
+    state.market.periods.set(symbol, select.value);
+
+    const holder = select.closest(".index-card, .world-index, .asset-row");
+    if (!holder) return;
+
+    if (kind === "asset") {
+      const item = (state.market.data.crossAsset || [])
+        .flatMap((group) => group.items)
+        .find((entry) => entry.symbol === symbol);
+      if (item) holder.outerHTML = renderAssetRow(item);
+      return;
+    }
+
+    const item = (state.market.data.indices || []).find(
+      (entry) => entry.symbol === symbol
+    );
+    if (!item) return;
+
+    holder.outerHTML = holder.classList.contains("world-index")
+      ? renderWorldIndexCard(item)
+      : renderIndexCard(item);
+  }
+
   function initMarkets() {
+    document.addEventListener("change", handleMarketPeriodChange);
+
     const retry = $("#market-retry");
     if (retry) {
       retry.addEventListener("click", () => {

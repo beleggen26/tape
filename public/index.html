@@ -115,23 +115,29 @@
       <span id="market-updated">Waiting for the latest quote</span>
     </div>
 
+    <div class="period-legend">
+      <span class="period-legend__label">Return basis</span>
+      <span><strong>1D</strong> since last close · 24h for crypto</span>
+      <span><strong>1Y / 5Y / 10Y</strong> cumulative price return</span>
+    </div>
+
     <div id="market-board">
 
       <section class="session-readout" id="session-readout" aria-labelledby="readout-title">
         <div class="readout-copy">
-          <span class="kicker" id="readout-title">The global read</span>
+          <span class="kicker" id="readout-title">Global read · 1D</span>
           <h2 id="market-summary">Reading the tape…</h2>
           <div class="fact-row" id="market-facts">
             <div class="fact">
-              <span class="fact-label">Global leader</span>
+              <span class="fact-label">Global leader · 1D</span>
               <strong class="fact-value" id="fact-leader">—</strong>
             </div>
             <div class="fact">
-              <span class="fact-label">Global laggard</span>
+              <span class="fact-label">Global laggard · 1D</span>
               <strong class="fact-value" id="fact-laggard">—</strong>
             </div>
             <div class="fact">
-              <span class="fact-label">Breadth</span>
+              <span class="fact-label">Breadth · 1D</span>
               <strong class="fact-value" id="fact-breadth">—</strong>
             </div>
           </div>
@@ -139,8 +145,35 @@
 
         <aside class="data-note">
           <span class="kicker">Data note</span>
-          <p>Index, currency, crypto, futures and commodity levels are sourced from Yahoo Finance; bond yields from CNBC / Tradeweb and SOFR from the Federal Reserve Bank of New York. The VIX is shown as a volatility gauge and is excluded from the breadth read. Quotes are indicative and may be delayed. The dashboard refreshes itself every minute.</p>
+          <p>Index, currency, crypto, futures and commodity levels are sourced from Yahoo Finance; bond yields from CNBC / Tradeweb and SOFR from the Federal Reserve Bank of New York. The VIX is shown as a volatility gauge and is excluded from the breadth read. Period switches use cumulative price returns; 1D is since the previous close (24h for crypto). Rates show current yields. Quotes are indicative and may be delayed. The dashboard refreshes itself every minute.</p>
           <span class="data-note__stamp mono" id="market-source-stamp">Source · Yahoo Finance</span>
+        </aside>
+      </section>
+
+      <section class="session-readout session-readout--year" id="session-readout-year" aria-labelledby="readout-year-title">
+        <div class="readout-copy">
+          <span class="kicker" id="readout-year-title">Global read · 1Y</span>
+          <h2 id="market-summary-year">Reading the year…</h2>
+          <div class="fact-row" id="market-facts-year">
+            <div class="fact">
+              <span class="fact-label">Global leader · 1Y</span>
+              <strong class="fact-value" id="fact-leader-year">—</strong>
+            </div>
+            <div class="fact">
+              <span class="fact-label">Global laggard · 1Y</span>
+              <strong class="fact-value" id="fact-laggard-year">—</strong>
+            </div>
+            <div class="fact">
+              <span class="fact-label">Breadth · 1Y</span>
+              <strong class="fact-value" id="fact-breadth-year">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <aside class="data-note">
+          <span class="kicker">1-year basis</span>
+          <p>One-year breadth compares each index's current level with its monthly close roughly one year earlier. The VIX is excluded. The same price-return basis is used by the 1Y switch on each card.</p>
+          <span class="data-note__stamp mono">Source · Yahoo Finance</span>
         </aside>
       </section>
 
@@ -248,7 +281,7 @@
             <span class="kicker">Rates &amp; yields</span>
             <h2 id="rates-title">The price of money.</h2>
           </div>
-          <span class="section-meta">US curve · global 10Y</span>
+          <span class="section-meta">Current yields · no return series</span>
         </div>
 
         <div class="rates-grid" id="rates-grid">
