@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAPE — Options radar</title>
+  <meta name="description" content="The largest optionable companies in the world ranked by 52-week implied volatility rank, with current IV, IV percentile and TTM P/E.">
+  <meta property="og:title" content="TAPE — Options radar">
+  <meta property="og:description" content="The largest optionable companies in the world ranked by 52-week implied volatility rank.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TAPE">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#08090b">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261216b">
+  <script src="app.js?v=20261216b" defer></script>
+  <script src="options.js?v=20261216b" defer></script>
+</head>
+<body data-page="options">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="demo-banner" id="demo-banner" hidden>
+    <span class="demo-banner__tag">Preview</span>
+    <span>You are viewing sample data. Live sources are not connected in this mode.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="TAPE — home">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 19V11M9 19V5M14 19V14M19 19V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-lockup">
+          <span class="brand-name">TAPE</span>
+          <span class="brand-tag">US market intelligence</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="/">
+          <span class="nav-num">01</span><span class="nav-label">Markets</span>
+        </a>
+        <a class="nav-link" href="/companies">
+          <span class="nav-num">02</span><span class="nav-label">Companies</span>
+        </a>
+        <a class="nav-link" href="/sentiment">
+          <span class="nav-num">03</span><span class="nav-label">Sentiment</span>
+        </a>
+        <a class="nav-link" href="/world">
+          <span class="nav-num">04</span><span class="nav-label">World</span>
+        </a>
+        <a class="nav-link is-active" href="/options" aria-current="page">
+          <span class="nav-num">05</span><span class="nav-label">Options</span>
+        </a>
+      </nav>
+
+      <div class="header-status" role="group" aria-label="New York market clock">
+        <span class="status-light" id="header-light" aria-hidden="true"></span>
+        <span class="header-time" id="header-clock">New York —</span>
+        <span class="header-market" id="header-market">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="options-hero">
+      <div class="eyebrow"><span class="eyebrow-num">05</span><span>Options radar</span></div>
+      <h1>Volatility,<br><em>ranked.</em></h1>
+      <p class="hero-deck">The largest optionable companies in the world, ordered by 52-week implied volatility rank. Higher rank means options are pricing more of the stock's own one-year volatility range.</p>
+    </section>
+
+    <section class="options-stats" aria-label="Options universe summary">
+      <div class="options-stat">
+        <span class="kicker">Universe</span>
+        <strong id="options-count">—</strong>
+        <small>optionable companies</small>
+      </div>
+      <div class="options-stat">
+        <span class="kicker">Highest IV rank</span>
+        <strong id="options-top">—</strong>
+        <small>leader on the list</small>
+      </div>
+      <div class="options-stat">
+        <span class="kicker">Data refreshed</span>
+        <strong id="options-date">—</strong>
+        <small>public sources</small>
+      </div>
+    </section>
+
+    <section class="options-toolbar" aria-label="Search options list">
+      <label class="options-search">
+        <span class="sr-only">Search by company, ticker or country</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2" stroke="currentColor" stroke-width="1.6"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="options-search" type="search" placeholder="Search company, ticker or country…" autocomplete="off" spellcheck="false" maxlength="80">
+      </label>
+      <span class="options-showing" id="options-showing">Loading the list…</span>
+    </section>
+
+    <div class="options-loading" id="options-loading" role="status">
+      <div class="skeleton skeleton--meta"></div>
+      <div class="skeleton skeleton--value"></div>
+      <div class="skeleton skeleton--text"></div>
+    </div>
+
+    <div class="state-card" id="options-error" hidden>
+      <span class="state-kicker">Options data unavailable</span>
+      <h2>The options list did not load.</h2>
+      <p id="options-error-text">The daily options-data.json file could not be read. The scheduled data refresh may not have run yet.</p>
+    </div>
+
+    <div class="options-table-wrap" id="options-table-wrap" hidden>
+      <table class="options-table">
+        <caption class="sr-only">Largest optionable companies ranked by 52-week implied volatility rank</caption>
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Company</th>
+            <th scope="col">Symbol</th>
+            <th scope="col">Market cap</th>
+            <th scope="col">52W IV rank</th>
+            <th scope="col">30D IV</th>
+            <th scope="col">IV percentile</th>
+            <th scope="col">P/E TTM</th>
+            <th scope="col">Country</th>
+          </tr>
+        </thead>
+        <tbody id="options-table-body"></tbody>
+      </table>
+      <p class="options-no-results" id="options-no-results" hidden>No companies match that search.</p>
+    </div>
+
+    <div class="options-method">
+      <div>
+        <span class="kicker">Method</span>
+        <p>Ranked descending by 52-week IV rank. The universe starts with the largest companies by market cap worldwide and keeps those with US-listed options; if fewer than 1,000 qualify, the list is filled with the largest US optionable companies. IV rank, current 30-day IV and IV percentile come from OptionCharts. P/E is the trailing price-to-earnings ratio; it is left blank when the source reports no positive ratio (for example negative earnings). Market caps and country come from CompaniesMarketCap.</p>
+      </div>
+      <div>
+        <span class="kicker">Data note</span>
+        <p>Data is rebuilt daily by a scheduled refresh in the repository. The numbers are indicative and may be delayed. This page is for research, not investment advice.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="footer-wordmark">TAPE</span>
+        <p>One clean surface for the US market, its companies, the macro picture, the world and options.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Markets</a>
+        <a href="/companies">Companies</a>
+        <a href="/sentiment">Sentiment</a>
+        <a href="/world">World</a>
+        <a href="/options">Options</a>
+      </nav>
+      <div class="footer-meta">
+        <span class="mono">US EDITION</span>
+        <span id="footer-year">2026</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Market data by Yahoo Finance · Options data via OptionCharts · Market caps via CompaniesMarketCap</span>
+      <span>For information only. Not investment advice.</span>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript">TAPE needs JavaScript to load the options list. Please enable it and reload.</div>
+  </noscript>
+</body>
+</html>

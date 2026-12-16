@@ -70,6 +70,36 @@
     hourCycle: "h23",
   });
 
+  const MARKET_SESSIONS = Object.freeze([
+    { id: "us", label: "New York", timeZone: "America/New_York", open: 570, close: 960, breaks: [] },
+    { id: "europe", label: "Europe", timeZone: "Europe/Amsterdam", open: 540, close: 1050, breaks: [] },
+    {
+      id: "asia",
+      label: "Asia-Pacific",
+      timeZone: "Asia/Tokyo",
+      open: 540,
+      close: 900,
+      breaks: [[690, 750]],
+    },
+  ]);
+
+  const marketClockFormatters = new Map();
+  function marketClockFormatter(timeZone) {
+    if (!marketClockFormatters.has(timeZone)) {
+      marketClockFormatters.set(
+        timeZone,
+        new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        })
+      );
+    }
+    return marketClockFormatters.get(timeZone);
+  }
+
   const FILTER_TERMS = {
     "fed & rates": ["fed", "rate", "fomc", "central bank", "monetary"],
     banks: ["bank", "lender", "credit"],
@@ -110,6 +140,7 @@
       lastLoad: 0,
       retryPending: false,
       periods: new Map(),
+      ratePeriod: "1D",
     },
     news: {
       data: null,
@@ -118,6 +149,12 @@
       lastLoad: 0,
       queryValue: null,
       filter: "all",
+      filters: {
+        source: "all",
+        date: "all",
+        sector: "all",
+        watchlist: false,
+      },
       retryPending: false,
     },
     search: {
@@ -127,7 +164,83 @@
       timer: null,
       requestId: 0,
     },
+    watchlist: {},
   };
+
+  const WATCHLIST_KEY = "tape.watchlist.v1";
+
+  function loadWatchlist() {
+    try {
+      const raw = window.localStorage.getItem(WATCHLIST_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveWatchlist() {
+    try {
+      window.localStorage.setItem(WATCHLIST_KEY, JSON.stringify(state.watchlist));
+    } catch {
+      // Private mode or blocked storage: the watchlist still works for this page.
+    }
+  }
+
+  function isWatched(symbol) {
+    return Boolean(symbol && state.watchlist[String(symbol)]);
+  }
+
+  function watchButtonMarkup(symbol, name, kind) {
+    if (!symbol) return "";
+    const watched = isWatched(symbol);
+    const label = watched ? `Remove ${name || symbol} from watchlist` : `Add ${name || symbol} to watchlist`;
+    return `<button class="watch-toggle${watched ? " is-active" : ""}" type="button" data-watch-toggle data-watch-symbol="${escapeHTML(
+      symbol
+    )}" data-watch-name="${escapeHTML(name || symbol)}" data-watch-kind="${escapeHTML(
+      kind || "asset"
+    )}" aria-pressed="${watched}" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${
+      watched ? "★" : "☆"
+    }</button>`;
+  }
+
+  function refreshWatchlistButtons() {
+    $$("[data-watch-toggle]").forEach((button) => {
+      const watched = isWatched(button.dataset.watchSymbol);
+      button.classList.toggle("is-active", watched);
+      button.setAttribute("aria-pressed", String(watched));
+      button.textContent = watched ? "★" : "☆";
+      const name = button.dataset.watchName || button.dataset.watchSymbol;
+      const label = watched ? `Remove ${name} from watchlist` : `Add ${name} to watchlist`;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    });
+    $$("#news-watchlist-count").forEach((node) => {
+      node.textContent = String(Object.keys(state.watchlist).length);
+    });
+  }
+
+  function handleWatchlistClick(event) {
+    const button = event.target.closest("[data-watch-toggle]");
+    if (!button) return;
+    event.preventDefault();
+    const symbol = button.dataset.watchSymbol;
+    if (!symbol) return;
+    if (state.watchlist[symbol]) {
+      delete state.watchlist[symbol];
+    } else {
+      state.watchlist[symbol] = {
+        symbol,
+        name: button.dataset.watchName || symbol,
+        kind: button.dataset.watchKind || "asset",
+      };
+    }
+    saveWatchlist();
+    refreshWatchlistButtons();
+    if (IS_NEWS_PAGE && state.news.data && state.news.filters.watchlist) {
+      refreshNewsView();
+    }
+  }
 
   /* ---------------------------------------------------------
      Small utilities
@@ -435,8 +548,82 @@
     };
   }
 
+  function getMarketTime(timeZone, now = new Date()) {
+    const parts = marketClockFormatter(timeZone).formatToParts(now);
+    const values = {};
+    parts.forEach((part) => {
+      values[part.type] = part.value;
+    });
+    return {
+      weekday: values.weekday || "Mon",
+      hour: Number(values.hour || 0),
+      minute: Number(values.minute || 0),
+    };
+  }
+
+  function clockLabel(totalMinutes) {
+    return `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(
+      totalMinutes % 60
+    ).padStart(2, "0")}`;
+  }
+
+  function marketSessionStatus(definition, now = new Date()) {
+    const time = getMarketTime(definition.timeZone, now);
+    const minutes = time.hour * 60 + time.minute;
+    const isWeekday = !["Sat", "Sun"].includes(time.weekday);
+    if (!isWeekday) {
+      return { key: "closed", status: "Closed", next: "weekend" };
+    }
+    const breakActive = definition.breaks.some(
+      ([start, end]) => minutes >= start && minutes < end
+    );
+    if (minutes < definition.open) {
+      return { key: "closed", status: "Closed", next: `opens ${clockLabel(definition.open)}` };
+    }
+    if (minutes >= definition.close) {
+      return { key: "closed", status: "Closed", next: `opens ${clockLabel(definition.open)}` };
+    }
+    if (breakActive) {
+      const nextBreak = definition.breaks.find(
+        ([start, end]) => minutes >= start && minutes < end
+      );
+      return {
+        key: "lunch",
+        status: "Lunch",
+        next: `resumes ${clockLabel(nextBreak ? nextBreak[1] : definition.close)}`,
+      };
+    }
+    const upcomingBreak = definition.breaks.find(([start]) => minutes < start);
+    if (upcomingBreak) {
+      return {
+        key: "open",
+        status: "Open",
+        next: `break ${clockLabel(upcomingBreak[0])}`,
+      };
+    }
+    return { key: "open", status: "Open", next: `closes ${clockLabel(definition.close)}` };
+  }
+
+  function updateMarketSessions(now = new Date()) {
+    const container = $("#market-sessions");
+    if (!container) return;
+    MARKET_SESSIONS.forEach((definition) => {
+      const row = container.querySelector(`[data-market-session="${definition.id}"]`);
+      if (!row) return;
+      const state = marketSessionStatus(definition, now);
+      row.classList.toggle("is-open", state.key === "open");
+      row.classList.toggle("is-lunch", state.key === "lunch");
+      const status = row.querySelector("[data-market-session-status]");
+      const next = row.querySelector("[data-market-session-next]");
+      if (status) status.textContent = state.status;
+      if (next) next.textContent = state.next ? `· ${state.next}` : "";
+      row.title = `${definition.label} · ${definition.timeZone.replace("_", " ")} · regular weekday hours`;
+    });
+  }
+
   function updateClock() {
     const session = getSession();
+    updateMarketSessions();
     const headerClock = $("#header-clock");
     const headerMarket = $("#header-market");
     const headerLight = $("#header-light");
@@ -575,6 +762,15 @@
     return values.length >= 2 ? sampleSeries(values, 40) : item.spark || [];
   }
 
+  function ratePeriodData(item, period) {
+    if (period === "1D") return { changeBp: item.changeBp };
+    return item.periods && item.periods[period] ? item.periods[period] : null;
+  }
+
+  function ratePeriodNote(period) {
+    return period === "1D" ? "1D yield change" : `${period} yield change`;
+  }
+
   function buildSparkline(values) {
     const numbers = Array.isArray(values)
       ? values
@@ -631,10 +827,15 @@
     return `
       <article class="index-card is-${direction}${index.excludeFromBreadth ? " is-volatility" : ""}" data-market-symbol="${escapeHTML(
       index.symbol
-    )}" data-market-kind="index">
+    )}" data-market-kind="index" title="${escapeHTML(
+      `${index.name || code} · as of ${absoluteTime(index.asOf) || "unavailable"}`
+    )}">
         <div class="index-head">
           <h2 class="index-name">${escapeHTML(index.name || code)}</h2>
-          <span class="index-symbol">${escapeHTML(code)}</span>
+          <span class="index-head-tools">
+            <span class="index-symbol">${escapeHTML(code)}</span>
+            ${watchButtonMarkup(index.symbol, index.name || code, "index")}
+          </span>
         </div>
         <div class="index-value">${formatPrice(index.price)}</div>
         <div class="index-move">
@@ -703,12 +904,15 @@
     return `
       <article class="world-index is-${direction}${isHome ? " is-home" : ""}" data-market-symbol="${escapeHTML(
       index.symbol
-    )}" data-market-kind="index">
+    )}" data-market-kind="index" title="${escapeHTML(
+      `${index.name || code} · as of ${absoluteTime(index.asOf) || "unavailable"}`
+    )}">
         <div class="world-index__head">
           <span class="world-region">${escapeHTML(index.region || index.groupLabel || "Global")}</span>
           <span class="world-index__right">
             ${isHome ? '<span class="home-badge">NL</span>' : ""}
             <span class="world-code">${escapeHTML(code)}</span>
+            ${watchButtonMarkup(index.symbol, index.name || code, "index")}
           </span>
         </div>
         <h3 class="world-name">${escapeHTML(index.name || code)}</h3>
@@ -739,9 +943,14 @@
     return `
       <div class="asset-row is-${direction}" data-market-symbol="${escapeHTML(
       item.symbol
-    )}" data-market-kind="asset" title="${escapeHTML(`${name} · ${periodNote(period, item)}`)}">
+    )}" data-market-kind="asset" title="${escapeHTML(
+      `${name} · ${periodNote(period, item)} · as of ${absoluteTime(item.asOf) || "unavailable"}`
+    )}">
         <div class="asset-id">
-          <span class="asset-code">${escapeHTML(code)}</span>
+          <div class="asset-headline">
+            ${watchButtonMarkup(item.symbol, name, "asset")}
+            <span class="asset-code">${escapeHTML(code)}</span>
+          </div>
           <span class="asset-name">${escapeHTML(name)}</span>
         </div>
         <div class="asset-quote">
@@ -785,7 +994,9 @@
   }
 
   function renderRateRow(item) {
-    const bp = Number(item.changeBp);
+    const period = state.market.ratePeriod || "1D";
+    const stats = ratePeriodData(item, period);
+    const bp = Number(stats ? stats.changeBp : item.changeBp);
     const direction = Number.isFinite(bp) ? trendFor(bp) : "flat";
     const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "";
     const decimals = Number.isInteger(item.decimals) ? item.decimals : 3;
@@ -799,7 +1010,7 @@
 
     return `
       <div class="rate-row is-${direction}" title="${escapeHTML(
-      `${item.name || item.code || "Rate"}${source}${asOf ? ` · ${asOf}` : ""}`
+      `${item.name || item.code || "Rate"} · ${ratePeriodNote(period)}${source}${asOf ? ` · ${asOf}` : ""}`
     )}">
         <div class="rate-id">
           <span class="rate-name">${escapeHTML(item.name || item.code || "Rate")}</span>
@@ -842,6 +1053,8 @@
 
     if (section) section.hidden = total === 0;
     if (link) link.hidden = total === 0;
+    const rateSelect = $("#rate-period-select");
+    if (rateSelect) rateSelect.value = state.market.ratePeriod || "1D";
   }
 
   function renderMarketBoard(payload) {
@@ -932,6 +1145,7 @@
 
     renderRates(payload);
     renderCrossAsset(payload);
+    syncGlobalPeriodControl();
     showDemoBanner(payload);
     logWarnings(payload);
 
@@ -1110,6 +1324,7 @@
       renderMarket(payload);
       state.market.data = payload;
       state.market.lastLoad = Date.now();
+      syncGlobalPeriodControl();
     } catch (error) {
       if (error.name === "AbortError") return;
       showMarketError(error);
@@ -1119,6 +1334,35 @@
         state.market.loading = false;
       }
     }
+  }
+
+  function allMarketItems(data) {
+    const indices = Array.isArray(data.indices) ? data.indices : [];
+    const assets = (Array.isArray(data.crossAsset) ? data.crossAsset : []).flatMap(
+      (group) => (Array.isArray(group.items) ? group.items : [])
+    );
+    return [...indices, ...assets];
+  }
+
+  function syncGlobalPeriodControl() {
+    const select = $("#global-period-select");
+    if (!select || !state.market.data) return;
+    const periods = allMarketItems(state.market.data).map(selectedPeriod);
+    const hasRates = (state.market.data.rates || []).some(
+      (group) => (group.items || []).length
+    );
+    if (hasRates) periods.push(state.market.ratePeriod || "1D");
+    const unique = new Set(periods);
+    select.value = unique.size === 1 ? [...unique][0] : "mixed";
+  }
+
+  function applyGlobalPeriod(period) {
+    if (!state.market.data || !period || period === "mixed") return;
+    for (const item of allMarketItems(state.market.data)) {
+      state.market.periods.set(item.symbol, period);
+    }
+    state.market.ratePeriod = period;
+    renderMarketBoard(state.market.data);
   }
 
   function handleMarketPeriodChange(event) {
@@ -1137,6 +1381,7 @@
         .flatMap((group) => group.items)
         .find((entry) => entry.symbol === symbol);
       if (item) holder.outerHTML = renderAssetRow(item);
+      syncGlobalPeriodControl();
       return;
     }
 
@@ -1148,10 +1393,25 @@
     holder.outerHTML = holder.classList.contains("world-index")
       ? renderWorldIndexCard(item)
       : renderIndexCard(item);
+    syncGlobalPeriodControl();
   }
 
   function initMarkets() {
     document.addEventListener("change", handleMarketPeriodChange);
+
+    const globalPeriod = $("#global-period-select");
+    if (globalPeriod) {
+      globalPeriod.addEventListener("change", () => applyGlobalPeriod(globalPeriod.value));
+    }
+
+    const ratePeriod = $("#rate-period-select");
+    if (ratePeriod) {
+      ratePeriod.addEventListener("change", () => {
+        state.market.ratePeriod = ratePeriod.value;
+        if (state.market.data) renderRates(state.market.data);
+        syncGlobalPeriodControl();
+      });
+    }
 
     const retry = $("#market-retry");
     if (retry) {
@@ -1258,6 +1518,7 @@
           ${summaryMarkup}
           <div class="news-foot">
             ${tickerMarkup}
+            ${ticker ? watchButtonMarkup(ticker, item.company || ticker, "stock") : ""}
             ${tagMarkup}
             <a class="read-link" href="${escapeHTML(
               url
@@ -1270,12 +1531,64 @@
       </article>`;
   }
 
+  const NEWS_SOURCE_WEIGHT = {
+    reuters: 5,
+    bloomberg: 5,
+    "financial times": 5,
+    "wall street journal": 5,
+    "associated press": 4,
+    cnbc: 3,
+    bbc: 3,
+    "bbc news": 3,
+    "the guardian": 2,
+    "new york times": 3,
+    politico: 2,
+    npr: 2,
+    marketwatch: 2,
+    "barron's": 3,
+    barrons: 3,
+    "the economist": 4,
+  };
+
+  function newsImportanceScore(item) {
+    const title = String(item.title || "");
+    const summary = String(item.summary || "");
+    const text = `${title} ${summary}`;
+    const weights = [
+      [/\b(federal reserve|fed|interest rates?|inflation|cpi|ppi|payrolls?|jobs report|gdp|recession|treasury yields?|rate cuts?|rate hikes?|central bank)\b/i, 4],
+      [/\b(earnings|revenue|guidance|profit|quarterly results|merger|acquisition|buyout|takeover|deal|lawsuit|recall|bankruptcy|default|downgrade|upgrade|dividend|buyback|ceo|layoffs?)\b/i, 3],
+      [/\b(tariffs?|sanctions?|opec|stimulus|antitrust|semiconductors?|chips?|oil|gold|bitcoin|crypto|artificial intelligence|ai)\b/i, 1.5],
+      [/\b(record|surge|plunge|crash|rally|warns?|cut|raise|slump|jumps?|falls?|beats?|misses?)\b/i, 1],
+    ];
+
+    let score = 0;
+    for (const [pattern, weight] of weights) {
+      if (pattern.test(title)) score += weight * 1.6;
+      if (pattern.test(summary)) score += weight;
+    }
+
+    const source = String(item.source || "").toLowerCase();
+    score += NEWS_SOURCE_WEIGHT[source] || 0;
+
+    const timestamp = Date.parse(item.publishedAt || "");
+    const ageHours = Number.isFinite(timestamp)
+      ? Math.max(0, (Date.now() - timestamp) / 3600000)
+      : 24;
+    score += Math.max(0, 8 - ageHours * 0.2);
+
+    if (Array.isArray(item.tags) && item.tags.length) score += Math.min(2, item.tags.length * 0.5);
+    if (!text.trim()) score -= 10;
+    return score;
+  }
+
   function renderNewsBrief(items) {
     const list = $("#news-brief");
     if (!list) return;
 
     const top = [...items]
       .sort((a, b) => {
+        const scoreDiff = newsImportanceScore(b) - newsImportanceScore(a);
+        if (scoreDiff !== 0) return scoreDiff;
         const aTime = Date.parse(a.publishedAt || "") || 0;
         const bTime = Date.parse(b.publishedAt || "") || 0;
         return bTime - aTime;
@@ -1367,8 +1680,137 @@
     if (empty) empty.hidden = true;
   }
 
+  function hasActiveNewsFilters() {
+    const filters = state.news.filters;
+    return (
+      filters.source !== "all" ||
+      filters.date !== "all" ||
+      filters.sector !== "all" ||
+      filters.watchlist === true
+    );
+  }
+
   function filterNewsItems(items) {
-    return items.filter((item) => newsMatchesFilter(item, state.news.filter));
+    const filters = state.news.filters;
+    const windows = { "1d": 24, "3d": 72, "7d": 168, "30d": 720 };
+    const maxAgeHours = windows[filters.date];
+    return items.filter((item) => {
+      if (!newsMatchesFilter(item, state.news.filter)) return false;
+      if (filters.source !== "all" && item.source !== filters.source) return false;
+      if (filters.sector !== "all" && item.sector !== filters.sector) return false;
+      if (filters.watchlist && !(item.ticker && isWatched(item.ticker))) return false;
+      if (maxAgeHours) {
+        const timestamp = Date.parse(item.publishedAt || "");
+        if (!Number.isFinite(timestamp)) return false;
+        if (Date.now() - timestamp > maxAgeHours * 3600000) return false;
+      }
+      return true;
+    });
+  }
+
+  function refreshNewsView() {
+    const payload = state.news.data;
+    if (!payload) return;
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const visible = filterNewsItems(items);
+    updateNewsChrome(payload);
+    renderNewsBrief(visible);
+    renderNewsFeed(visible, payload.query || null);
+  }
+
+  function populateNewsFilters(payload) {
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const sourceSelect = $("#news-source-filter");
+    const sectorSelect = $("#news-sector-filter");
+    const sectorWrap = $("#news-sector-filter-wrap");
+
+    if (sourceSelect) {
+      const sources = [...new Set(items.map((item) => item.source).filter(Boolean))].sort((a, b) =>
+        String(a).localeCompare(String(b))
+      );
+      const current = state.news.filters.source;
+      sourceSelect.innerHTML =
+        '<option value="all">All sources</option>' +
+        sources
+          .map((source) => `<option value="${escapeHTML(source)}">${escapeHTML(source)}</option>`)
+          .join("");
+      sourceSelect.value = sources.includes(current) ? current : "all";
+      if (sourceSelect.value !== current) state.news.filters.source = "all";
+    }
+
+    if (sectorSelect && sectorWrap) {
+      const sectors = [...new Set(items.map((item) => item.sector).filter(Boolean))].sort((a, b) =>
+        String(a).localeCompare(String(b))
+      );
+      sectorWrap.hidden = sectors.length === 0;
+      if (sectors.length) {
+        const current = state.news.filters.sector;
+        sectorSelect.innerHTML =
+          '<option value="all">All sectors</option>' +
+          sectors
+            .map((sector) => `<option value="${escapeHTML(sector)}">${escapeHTML(sector)}</option>`)
+            .join("");
+        sectorSelect.value = sectors.includes(current) ? current : "all";
+        if (sectorSelect.value !== current) state.news.filters.sector = "all";
+      } else {
+        sectorSelect.innerHTML = '<option value="all">All sectors</option>';
+        state.news.filters.sector = "all";
+      }
+    }
+
+    refreshWatchlistButtons();
+  }
+
+  function resetNewsFilters() {
+    state.news.filters.source = "all";
+    state.news.filters.date = "all";
+    state.news.filters.sector = "all";
+    state.news.filters.watchlist = false;
+    const source = $("#news-source-filter");
+    const sector = $("#news-sector-filter");
+    const date = $("#news-date-filter");
+    const watch = $("#news-watchlist-filter");
+    if (source) source.value = "all";
+    if (sector) sector.value = "all";
+    if (date) date.value = "all";
+    if (watch) {
+      watch.classList.remove("is-active");
+      watch.setAttribute("aria-pressed", "false");
+    }
+  }
+
+  function initNewsFilters() {
+    const source = $("#news-source-filter");
+    const sector = $("#news-sector-filter");
+    const date = $("#news-date-filter");
+    const watch = $("#news-watchlist-filter");
+    if (source) {
+      source.addEventListener("change", () => {
+        state.news.filters.source = source.value || "all";
+        refreshNewsView();
+      });
+    }
+    if (sector) {
+      sector.addEventListener("change", () => {
+        state.news.filters.sector = sector.value || "all";
+        refreshNewsView();
+      });
+    }
+    if (date) {
+      date.addEventListener("change", () => {
+        state.news.filters.date = date.value || "all";
+        refreshNewsView();
+      });
+    }
+    if (watch) {
+      watch.addEventListener("click", () => {
+        state.news.filters.watchlist = !state.news.filters.watchlist;
+        watch.classList.toggle("is-active", state.news.filters.watchlist);
+        watch.setAttribute("aria-pressed", String(state.news.filters.watchlist));
+        refreshNewsView();
+      });
+    }
+    refreshWatchlistButtons();
   }
 
   function updateNewsChrome(payload) {
@@ -1420,7 +1862,11 @@
 
     const emptyButton = $("#empty-clear");
     if (emptyButton) {
-      if (PAGE === "companies" && query) {
+      if (hasActiveNewsFilters()) {
+        emptyButton.textContent = state.news.filters.watchlist
+          ? "Clear watchlist filter"
+          : "Clear filters";
+      } else if (PAGE === "companies" && query) {
         emptyButton.textContent = "Clear search";
       } else if (PAGE === "sentiment") {
         emptyButton.textContent = "Show all themes";
@@ -1434,6 +1880,7 @@
     const items = Array.isArray(payload.items) ? payload.items : [];
     const visible = filterNewsItems(items);
     state.news.data = payload;
+    populateNewsFilters(payload);
     updateNewsChrome(payload);
     renderNewsBrief(visible);
     renderNewsFeed(visible, payload.query || null);
@@ -1839,6 +2286,12 @@
     if (!button) return;
 
     button.addEventListener("click", () => {
+      if (hasActiveNewsFilters()) {
+        resetNewsFilters();
+        refreshNewsView();
+        return;
+      }
+
       if (PAGE === "companies") {
         if (state.news.queryValue) {
           clearCompanySearch();
@@ -1892,6 +2345,7 @@
     }
 
     initEmptyAction();
+    initNewsFilters();
 
     if (PAGE === "sentiment") {
       initThemeFilters();
@@ -1953,6 +2407,9 @@
   }
 
   function init() {
+    state.watchlist = loadWatchlist();
+    refreshWatchlistButtons();
+    document.addEventListener("click", handleWatchlistClick);
     syncHeaderOffset();
     updateClock();
     window.setInterval(updateClock, 1000);

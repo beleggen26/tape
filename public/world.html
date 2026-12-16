@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216b">
+  <script src="app.js?v=20261216b" defer></script>
 </head>
 <body data-page="world">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -54,6 +54,9 @@
         <a class="nav-link is-active" href="/world" aria-current="page">
           <span class="nav-num">04</span><span class="nav-label">World</span>
         </a>
+        <a class="nav-link" href="/options">
+          <span class="nav-num">05</span><span class="nav-label">Options</span>
+        </a>
       </nav>
 
       <div class="header-status" role="group" aria-label="New York market clock">
@@ -72,9 +75,9 @@
         <p class="hero-deck">Globally important stories that can shape markets, supply chains and the geopolitical backdrop — brief, sourced and ordered by time.</p>
       </div>
 
-      <aside class="scan-card brief-card" aria-label="Three stories to know">
+      <aside class="scan-card brief-card" aria-label="Three stories to know" title="Ranked by source authority, market keywords and recency.">
         <div class="scan-card__top">
-          <span class="kicker">Three things to know</span>
+          <span class="kicker">Three things to know · ranked</span>
           <span class="live-mark" aria-hidden="true"></span>
         </div>
         <ol class="brief-list" id="news-brief" aria-live="polite">
@@ -85,6 +88,32 @@
         </div>
       </aside>
     </section>
+
+
+      <div class="news-filter-bar" id="news-filter-bar" aria-label="Filter stories">
+        <span class="news-filter-bar__label">Filter</span>
+        <label class="news-filter">
+          <span>Source</span>
+          <select id="news-source-filter"><option value="all">All sources</option></select>
+        </label>
+        <label class="news-filter" id="news-sector-filter-wrap">
+          <span>Sector</span>
+          <select id="news-sector-filter"><option value="all">All sectors</option></select>
+        </label>
+        <label class="news-filter">
+          <span>Date</span>
+          <select id="news-date-filter">
+            <option value="all">All dates</option>
+            <option value="1d">Last 24h</option>
+            <option value="3d">Last 3 days</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+          </select>
+        </label>
+        <button class="watchlist-chip" id="news-watchlist-filter" type="button" aria-pressed="false">
+          <span aria-hidden="true">☆</span> Watchlist <span id="news-watchlist-count">0</span>
+        </button>
+      </div>
 
     <div class="feed-toolbar">
       <div class="feed-context">
@@ -158,6 +187,7 @@
         <a href="/companies">Companies</a>
         <a href="/sentiment">Sentiment</a>
         <a href="/world">World</a>
+        <a href="/options">Options</a>
       </nav>
       <div class="footer-meta">
         <span class="mono">US EDITION</span>

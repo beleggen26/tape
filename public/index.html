@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216b">
+  <script src="app.js?v=20261216b" defer></script>
 </head>
 <body data-page="markets">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -53,6 +53,9 @@
         </a>
         <a class="nav-link" href="/world">
           <span class="nav-num">04</span><span class="nav-label">World</span>
+        </a>
+        <a class="nav-link" href="/options">
+          <span class="nav-num">05</span><span class="nav-label">Options</span>
         </a>
       </nav>
 
@@ -119,6 +122,19 @@
       <span class="period-legend__label">Return basis</span>
       <span><strong>1D</strong> since last close · 24h for crypto</span>
       <span><strong>1Y / 5Y / 10Y</strong> cumulative price return</span>
+      <label class="period-global">
+        <span>All cards</span>
+        <select id="global-period-select" class="period-select" aria-label="Apply a period to all market cards">
+          <option value="mixed">Mixed</option><option value="1D">1D</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+        </select>
+      </label>
+    </div>
+      <span class="watch-hint"><span aria-hidden="true">☆</span> click a star to save a card</span>
+
+    <div class="market-sessions" id="market-sessions" aria-label="Regional market sessions" title="Regular weekday trading hours; exchange holidays can differ.">
+      <span class="market-session" data-market-session="us"><i aria-hidden="true"></i>New York <b data-market-session-status>—</b><small data-market-session-next>—</small></span>
+      <span class="market-session" data-market-session="europe"><i aria-hidden="true"></i>Europe <b data-market-session-status>—</b><small data-market-session-next>—</small></span>
+      <span class="market-session" data-market-session="asia"><i aria-hidden="true"></i>Asia-Pacific <b data-market-session-status>—</b><small data-market-session-next>—</small></span>
     </div>
 
     <div id="market-board">
@@ -145,7 +161,7 @@
 
         <aside class="data-note">
           <span class="kicker">Data note</span>
-          <p>Index, currency, crypto, futures and commodity levels are sourced from Yahoo Finance; bond yields from CNBC / Tradeweb and SOFR from the Federal Reserve Bank of New York. The VIX is shown as a volatility gauge and is excluded from the breadth read. Period switches use cumulative price returns; 1D is since the previous close (24h for crypto). Rates show current yields. Quotes are indicative and may be delayed. The dashboard refreshes itself every minute.</p>
+          <p>Index, currency, crypto, futures and commodity levels are sourced from Yahoo Finance; bond yields from CNBC / Tradeweb, rate history from FRED, and SOFR from the Federal Reserve Bank of New York. The VIX is shown as a volatility gauge and is excluded from the breadth read. Period switches use cumulative price returns; 1D is since the previous close (24h for crypto). Rates show current yields; the 1Y/5Y/10Y changes use FRED history. Session labels use regular weekday hours and may differ on exchange holidays. Quotes are indicative and may be delayed. The dashboard refreshes itself every minute.</p>
           <span class="data-note__stamp mono" id="market-source-stamp">Source · Yahoo Finance</span>
         </aside>
       </section>
@@ -281,7 +297,11 @@
             <span class="kicker">Rates &amp; yields</span>
             <h2 id="rates-title">The price of money.</h2>
           </div>
-          <span class="section-meta">Current yields · no return series</span>
+          <span class="section-meta rate-section-meta">Yield change
+            <select id="rate-period-select" class="period-select" aria-label="Rate change period">
+              <option value="1D">1D</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+            </select>
+          </span>
         </div>
 
         <div class="rates-grid" id="rates-grid">
@@ -412,6 +432,7 @@
         <a href="/companies">Companies</a>
         <a href="/sentiment">Sentiment</a>
         <a href="/world">World</a>
+        <a href="/options">Options</a>
       </nav>
       <div class="footer-meta">
         <span class="mono">US EDITION</span>
