@@ -16,7 +16,7 @@
  *
  * No API key and no AI. Public HTML endpoints are throttled by this script.
  */
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const outArg = process.argv.find((arg) => arg.startsWith('--out='));
@@ -25,6 +25,7 @@ const OUT = outArg
   : path.resolve('public/options-data.json');
 const LIMIT = Number(process.argv.find((arg) => arg.startsWith('--limit='))?.split('=')[1] || 1000);
 const HAS_LIMIT = process.argv.some((arg) => arg.startsWith('--limit='));
+const UPDATE_EXISTING = process.argv.includes('--update');
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
 function sleep(ms) {
@@ -184,7 +185,7 @@ async function fetchOverview(row) {
 async function fetchPe(row, attempts = 4) {
   try {
     const html = await fetchText(
-      `https://optioncharts.io/async/options_ticker_info?ticker=${encodeURIComponent(row.fetchSymbol)}`,
+      `https://optioncharts.io/async/options_ticker_info?ticker=${encodeURIComponent(row.fetchSymbol || optionChartsSymbol(row.symbol))}`,
       attempts
     );
     return peFromInfo(html);
@@ -206,7 +207,69 @@ async function fillMissingPe(rows, currentValues) {
   });
 }
 
+async function updateExisting() {
+  const source = JSON.parse(await readFile(OUT, 'utf8'));
+  const existing = Array.isArray(source.items) ? source.items : [];
+  if (!existing.length) throw new Error('No existing options rows to update');
+  const rows = existing.slice(0, HAS_LIMIT ? LIMIT : existing.length);
+  console.log(`[options] update mode: ${rows.length} existing rows`);
+
+  let overviewOk = 0;
+  const refreshed = await mapLimit(rows, 2, async (row) => {
+    await sleep(250);
+    const next = await fetchOverview(row);
+    if (!next) return { ...row };
+    overviewOk += 1;
+    if (overviewOk % 100 === 0) console.log(`[options] update: ${overviewOk}/${rows.length} refreshed`);
+    return {
+      ...row,
+      fetchSymbol: next.fetchSymbol,
+      ivRank: next.ivRank,
+      ivPercentile: next.ivPercentile,
+      iv: next.iv,
+      putCall: next.putCall ?? row.putCall ?? null,
+    };
+  });
+  if (overviewOk < Math.ceil(rows.length * 0.8)) {
+    throw new Error(`Only ${overviewOk}/${rows.length} existing rows refreshed; source unavailable or rate-limited`);
+  }
+
+  console.log(`[options] updating P/E for ${refreshed.length} names`);
+  const peValues = await mapLimit(refreshed, 2, async (row) => {
+    await sleep(250);
+    return fetchPe(row, 3);
+  });
+
+  const items = refreshed.map((row, index) => ({
+    ...row,
+    peTtm: peValues[index] ?? row.peTtm ?? null,
+  }));
+  items.sort((a, b) => b.ivRank - a.ivRank || b.ivPercentile - a.ivPercentile || b.marketCap - a.marketCap);
+  items.forEach((item, index) => {
+    item.rank = index + 1;
+  });
+
+  source.items = items;
+  source.generatedAt = new Date().toISOString();
+  source.universe = source.universe || {};
+  source.universe.ranking = '52-week IV rank, descending';
+  source.universe.metrics = {
+    ...(source.universe.metrics || {}),
+    ivRank: 'OptionCharts 1-year IV rank (30-day IV vs 1-year range)',
+    iv: 'OptionCharts 30-day implied volatility (%)',
+    ivPercentile: 'OptionCharts 52-week IV percentile',
+    putCall: 'OptionCharts Put/Call open interest ratio',
+    peTtm: 'OptionCharts Price-Earnings Ratio (TTM)',
+  };
+  await writeFile(OUT, `${JSON.stringify(source, null, 2)}\n`);
+  console.log(`[options] wrote ${items.length} rows to ${OUT}; overview refreshed ${overviewOk}/${rows.length}`);
+}
+
 async function main() {
+  if (UPDATE_EXISTING) {
+    await updateExisting();
+    return;
+  }
   console.log('[options] loading market-cap universe');
   const [globalRows, usRows] = await Promise.all([
     fetchCompanyList('https://companiesmarketcap.com/?download=csv', 1000),
