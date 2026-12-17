@@ -28,7 +28,7 @@ jobs:
           node-version: "22"
 
       - name: Refresh OptionCharts and market-cap data
-        run: node scripts/refresh-options.mjs --limit=1000
+        run: node scripts/refresh-options.mjs --update
 
       - name: Commit refreshed data
         run: |
