@@ -53,17 +53,14 @@ No install step is required (there are no dependencies). `npm start` simply runs
 
 | Page | Route | What it does |
 | --- | --- | --- |
-| Markets | `/` | 17 global indexes — US benchmarks (including VIX), AEX, Europe, Asia-Pacific and the Americas — plus currencies, crypto, futures and key commodities. US, UK, Japanese, French, German and Australian bond yields and SOFR are shown in a dedicated rates section. Each quote has a 1D/1Y/5Y/10Y selector, a matching sparkline and an explicit return-basis label. A 1D global read, a separate 1Y global read and a Wall Street clock sit above the US indexes. A sticky quick-jump bar under the header stays available while scrolling and moves straight to the rates, currency, crypto, futures and commodities panels. Refreshes every minute. |
-| Companies | `/companies` | A newest-first notification feed of headlines tied to US-listed public companies. A “Three things to know” brief ranks stories by source authority, market keywords and recency (and follows search results and filters). Search any US ticker or company name. Short summary, publisher, aggregator and outbound source link for each story. Refreshes every 5 minutes. |
-| Sentiment | `/sentiment` | The bigger financial picture: Fed/rates, banks, inflation, government/fiscal policy, labor and energy. Same brief and notification layout, filterable by theme. Refreshes every 5 minutes. |
-| World | `/world` | Globally important news with a market-impact lens: geopolitics, trade, energy, elections, conflict, and other world stories. Same brief, layout and timing. |
-| Options | `/options` | The 1,000 largest optionable companies, ranked descending by 52-week IV rank. Columns: market cap, current 30-day IV, 52-week IV percentile and P/E (TTM). Search by company, ticker or country. Rebuilt daily by the options-data workflow. |
+| Markets | `/` | 19 global indexes — US benchmarks (including VIX), MSCI World and MSCI ACWI, AEX, Europe, Asia-Pacific and the Americas — plus currencies, crypto, futures and key commodities. US, UK, Japanese, French, German and Australian bond yields, SOFR, and three US corporate investment-grade SEC-yield lines (1-5, 5-10 and 10+ years) are shown in a dedicated rates section. Index cards have 1D/1M/6M/1Y/5Y/10Y selectors (assets keep 1D/1Y/5Y/10Y), matching sparklines and explicit return-basis labels. Index cards also show the distance from the 200-day simple moving average and the 14-day RSI with its 52-week high/low. A 1D global read, a separate 1Y global read and a Wall Street clock sit above the US indexes; both reads also include the US 10-year Treasury yield and its move. A sticky quick-jump bar under the header stays available while scrolling and moves straight to the rates, currency, crypto, futures and commodities panels. Refreshes every minute. |
+| Companies | `/companies` | A newest-first feed of company and market headlines: equities plus currencies, commodities, rates and crypto, with asset-class and sector filters. A “Three things to know” brief ranks stories by source authority, market keywords and recency (and follows search results and filters). Search any US ticker or company name. Short summary, publisher, aggregator and outbound source link for each story. Refreshes every 5 minutes. |
+| Sentiment | `/sentiment` | The bigger financial picture: Fed/rates, banks, inflation, government/fiscal policy, labor, energy, currencies and commodities. Same brief and notification layout, filterable by theme, asset class and sector. Refreshes every 5 minutes. |
+| World | `/world` | Globally important news with a market-impact lens: geopolitics, trade, energy, elections, conflict, currencies and commodities. Same brief, layout, asset-class/sector filters and timing. |
+| Options | `/options` | The 1,000 largest optionable companies, initially ranked descending by 52-week IV percentile. Columns: IV percentile, Put/Call OI, P/E, 30-day IV, market cap, symbol, company, country and 52-week IV rank. All are sortable. P/E starts lowest-first; values over 100, negative or missing stay at the bottom. P/E and the other OptionCharts fields are refreshed once daily after the US close, not on page load. |
+| Valuation | `/valuation` | The attached Top 101 reverse-valuation screener, restyled into TAPE. Search, sort, filter, compare, inspect the valuation sheet, stress-test earnings and adjust assumptions. Fundamentals are the audited Dec 1, 2026 snapshot; prices, share counts, splits and the 10Y risk-free rate refresh daily after the US close. |
 
-**Automatic scan:** every page load asks the backend for a snapshot. News pages send
-`fresh=1` to bypass the short news cache; the backend fetches the relevant feeds,
-deduplicates, categorises, summarises and sorts the stories, then returns them. The
-Markets page uses the 45 s quote cache (the Retry button forces a fresh snapshot).
-Background refresh runs every 5 minutes on news pages and every minute on Markets.
+**Automatic scan:** every page load asks the backend for a snapshot. News pages first use the short server cache; the Refresh/Retry controls and the background cycle can force a fresh scan. The server fetches the relevant feeds, deduplicates, categorises, summarises and sorts the stories, then returns them. The Markets page uses the 45 s quote cache. Background refresh runs every 5 minutes on news pages and every minute on Markets. Static assets use ETag/Last-Modified revalidation.
 
 **Search:** the Companies page accepts a ticker (`NVDA`), a company name (`Nvidia`), or a
 partial name. The full exchange-listed US directory comes from the NASDAQ Trader symbol
@@ -74,9 +71,18 @@ queried even if it is not in the default news feed's company dictionary.
 rule score (source, market keywords, recency) to pick three items from the current feed,
 search or filter; summaries are extractive snippets from the RSS description. The Node
 server does the fetching and parsing, so there are no AI keys, prompts or per-request
-model costs. News pages add source, date, sector and watchlist filters; watchlist entries
-live in browser `localStorage`. Market cards and rows carry an “as of” tooltip and a
-regional weekday-session strip. Rate rows add 1Y/5Y/10Y changes from FRED history.
+model costs. News is English-only and uses asset-class, sector, source, date and watchlist
+filters; watchlist entries live in browser `localStorage`. The header has a share button
+(native share where available, otherwise copy link) and display settings for a light/dark
+surface and three text sizes, saved per browser. News pages also have a local **Block words**
+panel: a one-click Jim Cramer toggle plus custom phrases (headline, summary, source and
+company are checked). Each news story has a **Listen** button that reads its headline and
+available first paragraph using the browser's Web Speech API; the display panel lets the
+reader choose an English voice, with natural/neural voices preferred automatically. Voice
+quality depends on the voices installed by the browser/operating system; there is no cloud
+TTS service or API key. Market cards and rows carry an “as of”
+tooltip and a regional weekday-session strip. Rate rows add 1Y/5Y/10Y changes from FRED
+history.
 
 ### Static preview (one file)
 
@@ -85,9 +91,10 @@ contains the main market snapshot, the visual system, sample quotes/headlines, a
 company search, sentiment filters and page navigation. CSS and sample data are embedded,
 so it works when opened directly or uploaded alone to any static host. The live-only
 watchlist stars and source/date/sector/watchlist news filters are included in the
-preview. The live-only regional session strip and the live Options page are not part of
-this static snapshot. A separate self-contained Options snapshot is available at
-`public/preview-options.html` and is linked from the preview navigation.
+preview. The live header share/display controls, light theme, text-size controls and
+asset-class news filtering are not part of this static snapshot. The live-only regional
+session strip and the live Options page are also not part of it. A separate self-contained Options snapshot is available at
+`public/preview-options.html` and is linked from the preview navigation. A newer one-page design overview of all current pages and controls is available at `/preview-all` (`public/preview-all.html`). A self-contained preview of the Valuation page is available at `/preview-valuation` (`public/preview-valuation.html`).
 
 It is deliberately sample-only: no live feeds are connected, article links are disabled,
 and scan labels say “Static preview”. Open it locally, or run the server and visit
@@ -161,9 +168,9 @@ All API responses are `application/json; charset=utf-8` and send
 }
 ```
 
-* Indexes (17): S&P 500, Nasdaq Composite, Dow Jones Industrial Average, Russell 2000,
-  AEX, FTSE 100, DAX, CAC 40, Euro Stoxx 50, Nikkei 225, Hang Seng, Shanghai Composite,
-  S&P/ASX 200, S&P BSE Sensex, S&P/TSX Composite, Bovespa and VIX (VIX is excluded from
+* Indexes (19): S&P 500, Nasdaq Composite, Dow Jones Industrial Average, Russell 2000,
+  VIX, MSCI World, MSCI ACWI, AEX, FTSE 100, DAX, CAC 40, Euro Stoxx 50, Nikkei 225, Hang Seng, Shanghai Composite,
+  S&P/ASX 200, S&P BSE Sensex, S&P/TSX Composite and Bovespa (VIX is excluded from
   the breadth/leader read).
 * Cross-asset (32): eight currency rates (including USD/CNY), seven crypto assets,
   seven futures (US equity-index futures, 10- and 30-year Treasuries, VIX futures) and ten
@@ -348,10 +355,11 @@ Any other file in `public/` is served directly (`/styles.css`, `/app.js`,
 | Source | Endpoint | Feed / `via` |
 | --- | --- | --- |
 | Yahoo Finance | `query1.finance.yahoo.com` (`query2` fallback) | indexes, FX, crypto, futures and commodities / `Yahoo Finance` |
-| CNBC / Tradeweb | `quote.cnbc.com` public quote feed | US and international bond yields / `CNBC / Tradeweb` |
+| CNBC / Tradeweb | `quote.cnbc.com` public quote feed | US and international bond yields, plus daily Valuation prices and 10Y risk-free rate / `CNBC / Tradeweb` |
 | New York Fed | `markets.newyorkfed.org` | SOFR overnight rate / `Federal Reserve Bank of New York` |
 | FRED | `fred.stlouisfed.org/graph/fredgraph.csv` | 1Y/5Y/10Y rate history / `FRED` |
-| OptionCharts | `optioncharts.io` public option pages | IV rank, 30-day IV, IV percentile and P/E / `OptionCharts` |
+| OptionCharts | `optioncharts.io` public option pages | IV rank, 30-day IV, IV percentile, Put/Call open-interest ratio and P/E / `OptionCharts` |
+| Vanguard | `investor.vanguard.com` corporate bond ETF pages | SEC yield for 1-5 / 5-10 / 10+ year US corporate investment-grade bonds / `Vanguard` |
 | CompaniesMarketCap | `companiesmarketcap.com` daily CSV | market caps and country / `CompaniesMarketCap` |
 | Bing News | `bing.com/news/search?...&format=RSS` | snippets / `Bing News` |
 | Google News | `news.google.com/rss/search?...` | headlines / `Google News` |
@@ -434,11 +442,31 @@ Put Nginx/Caddy in front for TLS; proxy `/` to `127.0.0.1:3000`.
 
 ---
 
+## Valuation page data
+
+The Valuation page is static and reads `public/watchlist-data.js`. The original
+101-row audited dataset (fundamentals, forward estimates and source notes) is kept
+separately from the daily market overlay. A GitHub Actions workflow
+(`.github/workflows/watchlist-daily.yml`) runs at 21:30 UTC on weekdays and refreshes:
+
+- current prices and market caps;
+- share counts and split adjustments where the share count has changed materially;
+- the 10Y US risk-free rate used by the model.
+
+The workflow can also be started manually with **Run workflow**. Its script is
+`scripts/refresh-watchlist.mjs`. Fundamental inputs — TTM/forward EPS, four-year
+estimates, book value, margins and source notes — remain the audited Dec 1, 2026
+snapshot until they are replaced from the primary filings or the upstream audited
+dataset. The page labels the two dates separately.
+
 ## Options page data
 
 The Options page is static and reads `public/options-data.json`. A GitHub Actions workflow
-(`.github/workflows/options-daily.yml`) rebuilds that file every weekday at 22:30 UTC;
-the workflow can also be started manually with **Run workflow**.
+(`.github/workflows/options-daily.yml`) refreshes the existing 1,000 rows in place every
+weekday shortly after the US close (about 21:15 UTC); it can also be started manually with **Run workflow**. This is lighter
+than rebuilding the whole market-cap universe every day and avoids tripping OptionCharts'
+rate limits. To rebuild the universe from scratch, run
+`node scripts/refresh-options.mjs` without `--update`.
 
 Universe and sources:
 
@@ -469,10 +497,15 @@ sorted by 52-week IV rank descending, so the most volatile names appear first.
 │   └── companies.mjs   ~140 US-listed companies, detection + query helpers
 ├── public/             frontend (five pages + standalone preview.html, served as-is)
 │   ├── options.html    Options radar page
+│   ├── watchlist.html  Top 101 reverse-valuation screener
+│   ├── watchlist.css   Watchlist-specific TAPE styling
+│   ├── watchlist.js    Screener logic
+│   ├── watchlist-data.js  Audited snapshot + daily price overlay
 │   └── options-data.json  daily 1,000-row options snapshot
 ├── scripts/
 │   └── refresh-options.mjs  OptionCharts + market-cap refresh
 ├── .github/workflows/options-daily.yml  daily GitHub Actions refresh
+├── .github/workflows/watchlist-daily.yml  daily valuation price refresh
 ├── package.json        type: module, Node >= 20, npm start
 ├── render.yaml         optional Render blueprint
 ├── Dockerfile          node:22-alpine production image
@@ -497,6 +530,7 @@ false positives such as “the visa application” or “the target price”. Al
 | 10-year monthly price history | 6 h | 6 h | single snapshot |
 | Rate history (FRED) | 6 h | 6 h | single snapshot |
 | Options data | daily workflow | previous file | `options-data.json` |
+| Valuation prices | daily workflow | previous file | `watchlist-data.js` |
 | News | 3 min | 6 h | `category + q` |
 | US symbol directory | 12 h | retries after 5 min on failure | single directory |
 

@@ -8,7 +8,7 @@ Deze uitleg is voor iemand die nog nooit een website of Node heeft gehost. Je he
 
 TAPE bestaat uit twee delen:
 
-1. **De zichtbare website** — de bestanden in de map `public/` (de vijf pagina's, de opmaak en de grafiekjes).
+1. **De zichtbare website** — de bestanden in de map `public/` (de zes pagina's, de opmaak en de grafiekjes).
 2. **Een klein serverprogramma** — `server.mjs`. Dat programma haalt koersen, rentes en nieuws op en bewaart de nieuwsberichten voor de website.
 
 **Node.js** is het programma dat `server.mjs` laat draaien. Render (de host die we hieronder gebruiken) heeft Node al. Je hoeft het dus niet zelf te installeren.
@@ -99,7 +99,7 @@ public/
 
 Zie je alleen één map `tape`? Dan heb je de map zelf geüpload. Dat is niet ideaal. Je kunt dan:
 - de repository opnieuw maken en de inhoud van `tape` uploaden; of
-- later bij Render **Root Directory** de waarde `tape` invullen.
+- later bij Render **Root Directory** de waarde `tape` invullen **alleen als je repository een map `tape` heeft**. Staat `package.json` direct in de hoofdmap van de repository, laat Root Directory dan leeg. Anders kan Render `package.json` niet vinden en faalt de deploy met een buildfout..
 
 De eerste route is het duidelijkst.
 
@@ -216,7 +216,7 @@ https://tape-xxxx.onrender.com/companies
 - De **Global read · 1D** en direct daaronder **Global read · 1Y**.
 - De Amerikaanse indexen, inclusief **VIX**.
 - Bij elke koers een keuze voor **1D / 1Y / 5Y / 10Y** (1D = sinds vorige close; bij crypto 24 uur).
-- De wereldindexen, inclusief **AEX**.
+- De wereldindexen, inclusief **MSCI World**, **MSCI ACWI** en **AEX**.
 - De **Rates & yields**-sectie met US 2Y/10Y/30Y, SOFR en 10Y-rendementen van het VK, Japan, Frankrijk, Duitsland en Australië.
 - **Currencies**, **Crypto**, **Futures** en **Commodities**.
 - Bovenaan de vliegende navigatiebalk: **Rates → Currencies → Crypto → Futures → Commodities**.
@@ -231,7 +231,7 @@ De pagina **Options** staat op:
 https://jouw-site.onrender.com/options
 ```
 
-De pagina leest het bestand `public/options-data.json`. Een losse voorbeeldversie staat in `public/preview-options.html`. Daarin staan 1.000 bedrijven, gesorteerd op 52-weeks IV rank. Naast IV rank toont de pagina de huidige 30-daagse IV, de IV-percentile en de P/E (TTM).
+De pagina leest het bestand `public/options-data.json`. Een losse voorbeeldversie staat in `public/preview-options.html`. Daarin staan 1.000 bedrijven, standaard gesorteerd op 52-weeks IV percentile. De kolommen staan in deze volgorde: IV percentile, Put/Call OI, P/E, 30-daagse IV, market cap, symbool, bedrijfsnaam, land en 52-weeks IV rank. De kolommen zijn aanklikbaar: IV, market cap en Put/Call sorteren hoog-eerst; P/E sorteert laag-eerst met waarden boven 100, negatieve of ontbrekende waarden onderaan. Naast IV rank toont de pagina de huidige 30-daagse IV, de IV-percentile, de Put/Call open-interestratio en de P/E (TTM). De P/E en overige OptionCharts-gegevens worden alleen door de dagelijkse workflow na de Amerikaanse close bijgewerkt, niet bij het openen van de pagina.
 
 De data wordt dagelijks opnieuw opgebouwd door een **GitHub Actions-workflow**. Die staat in:
 
@@ -239,7 +239,7 @@ De data wordt dagelijks opnieuw opgebouwd door een **GitHub Actions-workflow**. 
 .github/workflows/options-daily.yml
 ```
 
-De workflow draait van maandag tot en met vrijdag om 22:30 UTC en gebruikt:
+De workflow draait van maandag tot en met vrijdag om ongeveer 21:15 UTC, kort na de Amerikaanse marktsluiting. Hij werkt de bestaande 1.000 rijen bij met `--update`; hij scant niet elke dag de hele marktkapitalisatie-universum opnieuw. Dat is bewust zuiniger en voorkomt dat OptionCharts de taak halverwege blokkeert. Wil je de universum opnieuw opbouwen, start dan handmatig zonder `--update`. De workflow gebruikt:
 
 ```text
 scripts/refresh-options.mjs
@@ -274,12 +274,40 @@ Als de workflow niet draait, blijft de bestaande `options-data.json` staan. De p
 ### Databeperkingen
 
 - De IV-gegevens komen van de openbare pagina's van **OptionCharts**; er is geen officiële API-key gebruikt.
+- OptionCharts gebruikt voor IV rank en percentile de gemiddelde IV van opties die het dichtst bij 30 dagen liggen. Barchart en Tastytrade gebruiken deels andere IV-methodes en updaten op andere momenten; hun IV-rank kan dus afwijken.
 - Options-pagina's van OptionCharts dekken Amerikaanse beursopties. Lokale opties buiten de VS worden niet meegenomen.
 - De lijst begint met de 1.000 grootste bedrijven wereldwijd en vult aan met de grootste Amerikaanse optiebare bedrijven als er minder dan 1.000 zijn.
-- P/E kan ontbreken bij bedrijven met negatieve winst of als de bron geen ratio geeft.
+- P/E kan ontbreken bij bedrijven met negatieve winst of als de bron geen ratio geeft; deze rijen en P/E-waarden boven 100 staan onderaan bij sorteren op P/E.
+- De Put/Call-kolom gebruikt de open-interestratio van OptionCharts, niet de volumeverhouding.
+- De Options-pagina is een dagelijkse snapshot na de Amerikaanse close; tijdens de handelsdag kunnen de actuele cijfers bij de bron al anders zijn.
 - Bij een storing in de bron of een geblokkeerde workflow blijft de laatst opgeslagen lijst zichtbaar.
 
 ---
+
+## 6.2 De valuatiepagina en de dagelijkse data
+
+De pagina **Valuation** staat op:
+
+```text
+https://jouw-site.onrender.com/valuation
+```
+
+Het is de aangeleverde Top 101 reverse-valuation screener, maar dan in de TAPE-omgeving en met dezelfde navigatie, licht/donker-thema en bron-footnotes. De pagina gebruikt `public/watchlist-data.js`: de 101 rijen met de audited fundamentals van 1 december 2026, plus de dagelijkse prijzen, marktkapitalisaties, aandelenantal, split-correcties en de 10Y risicovrije rente.
+
+De dagelijkse update draait via:
+
+```text
+.github/workflows/watchlist-daily.yml
+```
+
+van maandag tot en met vrijdag om 21:30 UTC. De workflow gebruikt:
+
+```text
+scripts/refresh-watchlist.mjs
+```
+
+De fundamentals (TTM/forward EPS, vierjaars-schattingen, boekwaarde, marges en bronnotities) blijven de gecontroleerde snapshot van 1 december 2026. Alleen de marktdata en de risicovrije rente worden dagelijks bijgewerkt; de pagina toont die twee datums apart. Wil je de fundamentele cijfers vernieuwen, dan moeten die uit de primaire SEC/IFRS-filings of de upstream audited dataset worden aangevuld.
+
 
 ## 7. Als er iets niet werkt
 

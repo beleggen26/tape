@@ -70,6 +70,15 @@ const INDEX_GROUPS = Object.freeze([
     ],
   },
   {
+    id: 'global',
+    label: 'Global',
+    kicker: 'MSCI benchmarks',
+    items: [
+      { symbol: '^990100-USD-STRD', name: 'MSCI World', code: 'MSCIW', region: 'Global', decimals: 2 },
+      { symbol: '^892400-USD-STRD', name: 'MSCI ACWI', code: 'ACWI', region: 'Global', decimals: 2 },
+    ],
+  },
+  {
     id: 'netherlands',
     label: 'Netherlands',
     kicker: 'Dutch benchmark',
@@ -197,6 +206,12 @@ const RATE_DEFS = Object.freeze([
   { symbol: 'FR10Y', group: 'sovereign', name: 'France 10-year OAT', code: 'FR 10Y', country: 'France', fred: 'IRLTLT01FRM156N', decimals: 3 },
   { symbol: 'DE10Y', group: 'sovereign', name: 'Germany 10-year Bund', code: 'DE 10Y', country: 'Germany', fred: 'IRLTLT01DEM156N', decimals: 3 },
   { symbol: 'AU10Y', group: 'sovereign', name: 'Australia 10-year bond', code: 'AU 10Y', country: 'Australia', fred: 'IRLTLT01AUM156N', decimals: 3 },
+]);
+
+const CORPORATE_BOND_DEFS = Object.freeze([
+  { symbol: 'VCSH', group: 'us', name: 'US corporate 1-5 yr (SEC yield)', code: 'CORP 1-5Y', country: 'United States', decimals: 2 },
+  { symbol: 'VCIT', group: 'us', name: 'US corporate 5-10 yr (SEC yield)', code: 'CORP 5-10Y', country: 'United States', decimals: 2 },
+  { symbol: 'VCLT', group: 'us', name: 'US corporate 10+ yr (SEC yield)', code: 'CORP 10Y+', country: 'United States', decimals: 2 },
 ]);
 
 const SOFR_DEF = Object.freeze({
@@ -824,8 +839,175 @@ function isRelevant(text, terms) {
   return terms.some((term) => haystack.includes(` ${term} `));
 }
 
+
+// ---------------------------------------------------------------------------
+// News language, asset class and sector classification
+// ---------------------------------------------------------------------------
+
+const ENGLISH_STOPWORDS = new Set([
+  'the','a','an','and','of','to','in','for','on','with','is','are','was','were','be','been','has','have','had',
+  'that','this','it','its','as','at','by','from','or','but','not','will','would','could','should','after','before',
+  'over','under','more','most','than','also','into','about','up','down','out','off','amid','while','when','who',
+  'what','why','how','said','says','new','first','last','amid','between','through','during','since','against',
+  'their','there','these','those','he','she','they','we','you','i','his','her','our','your','if','then','so','no',
+]);
+
+const NON_ENGLISH_STOPWORDS = {
+  de: new Set([
+    'der','die','das','und','mit','für','von','zu','ist','nicht','sich','auf','den','dem','des','ein','eine','einen',
+    'einem','einer','werden','wurde','wird','sind','haben','dass','auch','oder','aber','wie','mehr','nach','bei','aus',
+    'über','markt','aktie','aktien','unternehmen','gewinn','umsatz','preis','steigt','fällt','schließt','legt','höher',
+    'tiefer','börse','boerse','anleger','handel','wirtschaft','zinsen','konzern','ergebnis','prognose','milliarden',
+    'prozent','heute','gestern','sitzung','kurse','können','muss','soll','wäre','würde','durch','gegen','seit','zwischen',
+  ]),
+  fr: new Set([
+    'le','la','les','des','du','et','en','est','dans','pour','sur','avec','aux','au','une','un','qui','que','par','plus',
+    'son','ses','sont','été','être','entreprise','entreprises','marché','marchés','action','actions','prix','hausse',
+    'baisse','résultats','résultat','bénéfice','chiffre','après','avant','entre','sous','vers','cette','ces','leur',
+    'leurs','mais','donc','car','nous','vous','ils','elles','progresse','porté','séance','clôture','recule','avance',
+    'gagne','perd','bourse','investisseurs','société','societe','fonds','milliards','pourcent','aujourd','hier','reste',
+  ]),
+  nl: new Set([
+    'het','een','van','de','en','dat','die','is','op','te','met','voor','niet','zijn','aan','om','ook','maar','bij','uit',
+    'naar','wordt','worden','heeft','hebben','kan','kunnen','markt','markten','aandeel','aandelen','bedrijf','bedrijven',
+    'winst','omzet','prijs','prijzen','stijgt','daalt','beurs','beleggers','handel','economie','resultaten','procent',
+    'miljoen','miljard','vandaag','gisteren','verder','meer','minder','nieuws','onderzoek','verwachting',
+  ]),
+  es: new Set([
+    'el','la','los','las','del','y','en','que','por','para','con','una','un','es','son','está','están','mercado','acción',
+    'acciones','precio','precios','sube','baja','empresa','empresas','resultados','millones','porcentaje','hoy','ayer',
+    'también','desde','entre','sobre','según','tras','nuevo','nueva',
+  ]),
+  it: new Set([
+    'il','lo','la','gli','le','di','del','della','delle','e','che','per','con','una','un','è','sono','mercato','azione',
+    'azioni','prezzo','prezzi','sale','scende','azienda','aziende','risultati','milioni','percento','oggi','ieri','anche',
+    'dopo','prima','tra','sul','sulla','nel','nella','questo','questa',
+  ]),
+};
+
+function textWords(text) {
+  return String(text || '').toLowerCase().match(/[\p{L}]+/gu) || [];
+}
+
+function isEnglishNews(text) {
+  const words = textWords(text);
+  if (!words.length) return true;
+  let english = 0;
+  const nonEnglish = {};
+  for (const word of words) {
+    if (ENGLISH_STOPWORDS.has(word)) english += 1;
+    for (const [language, stopwords] of Object.entries(NON_ENGLISH_STOPWORDS)) {
+      if (stopwords.has(word)) nonEnglish[language] = (nonEnglish[language] || 0) + 1;
+    }
+  }
+  const strongest = Math.max(0, ...Object.values(nonEnglish));
+  return !(strongest >= 2 && strongest > english);
+}
+
+const ASSET_PATTERNS = Object.freeze({
+  crypto: [
+    /\bbitcoin\b/gi, /\bbtc\b/gi, /\bethereum\b/gi, /\bether\b/gi, /\bcrypto\b/gi, /\bcryptocurrency\b/gi,
+    /\bstablecoin\b/gi, /\bsolana\b/gi, /\bcoinbase\b/gi, /\bbinance\b/gi, /\bdigital asset/gi,
+  ],
+  commodity: [
+    /\boil\b/gi, /\bcrude\b/gi, /\bbrent\b/gi, /\bwti\b/gi, /\bgold\b/gi, /\bsilver\b/gi, /\bcopper\b/gi,
+    /\bnatural gas\b/gi, /\bgasoline\b/gi, /\bheating oil\b/gi, /\bwheat\b/gi, /\bcorn\b/gi, /\bsoy(?:bean)?s?\b/gi,
+    /\bcoffee\b/gi, /\bcocoa\b/gi, /\bsugar\b/gi, /\biron ore\b/gi, /\blithium\b/gi, /\buranium\b/gi, /\bopec\b/gi,
+    /\bcommodit(?:y|ies)\b/gi, /\bfutures\b/gi,
+  ],
+  fx: [
+    /\bforex\b/gi, /\bforeign exchange\b/gi, /\bcurrency\b/gi, /\bcurrencies\b/gi, /\bdollar\b/gi, /\beuro\b/gi,
+    /\byen\b/gi, /\bpound\b/gi, /\bsterling\b/gi, /\bfranc\b/gi, /\byuan\b/gi, /\brenminbi\b/gi, /\bpeso\b/gi,
+    /\brand\b/gi, /\bexchange rate\b/gi, /\bfx\b/gi,
+  ],
+  rates: [
+    /\btreasury\b/gi, /\btreasuries\b/gi, /\byield\b/gi, /\byields\b/gi, /\bbond\b/gi, /\bbonds\b/gi, /\bfed\b/gi,
+    /\bfederal reserve\b/gi, /\bfomc\b/gi, /\binterest rate/gi, /\brate cut/gi, /\brate hike/gi, /\bcentral bank/gi,
+    /\becb\b/gi, /\bboe\b/gi, /\bboj\b/gi, /\binflation\b/gi, /\bcpi\b/gi, /\bppi\b/gi,
+  ],
+  equity: [
+    /\bstock\b/gi, /\bstocks\b/gi, /\bshares\b/gi, /\bequity\b/gi, /\bequities\b/gi, /\bearnings\b/gi, /\brevenue\b/gi,
+    /\bprofit\b/gi, /\bguidance\b/gi, /\bipo\b/gi, /\bmerger\b/gi, /\bacquisition\b/gi, /\bbuyout\b/gi, /\btakeover\b/gi,
+    /\bdividend\b/gi, /\bbuyback\b/gi, /\bticker\b/gi, /\bwall street\b/gi, /\bcompany\b/gi, /\bcompanies\b/gi,
+    /\bcorporate\b/gi, /\bceo\b/gi, /\blayoffs?\b/gi, /\bbank\b/gi, /\bbanks\b/gi, /\bbanking\b/gi,
+    /\blenders?\b/gi, /\binsurance\b/gi, /\bbroker/gi,
+  ],
+  macro: [
+    /\bgdp\b/gi, /\bunemployment\b/gi, /\bpayrolls?/gi, /\bjobs report/gi, /\brecession\b/gi, /\btrade\b/gi,
+    /\btariffs?\b/gi, /\bsanctions?\b/gi, /\belection\b/gi, /\bgovernment\b/gi, /\bfiscal\b/gi, /\bdebt\b/gi,
+    /\bdeficit\b/gi, /\bhousing\b/gi, /\bconsumer confidence\b/gi, /\bgeopolitic/gi, /\bconflict\b/gi,
+  ],
+});
+
+const SECTOR_PATTERNS = Object.freeze({
+  Energy: [/\boil\b/gi, /\bcrude\b/gi, /\bopec\b/gi, /\bnatural gas\b/gi, /\bgasoline\b/gi, /\brefiner/gi, /\bpipeline\b/gi, /\blng\b/gi, /\benergy\b/gi],
+  Materials: [/\bgold\b/gi, /\bsilver\b/gi, /\bcopper\b/gi, /\biron ore\b/gi, /\bmining\b/gi, /\bsteel\b/gi, /\bchemicals?\b/gi, /\blithium\b/gi, /\bwheat\b/gi, /\bcorn\b/gi, /\bsoy(?:bean)?s?\b/gi, /\bcoffee\b/gi, /\bcommodit(?:y|ies)\b/gi],
+  Financials: [/\bbanks?\b/gi, /\bbanking\b/gi, /\blenders?\b/gi, /\binsurance\b/gi, /\bbroker/gi, /\basset manager/gi, /\bcredit\b/gi, /\btreasury\b/gi, /\btreasuries\b/gi, /\byields?\b/gi, /\bfed\b/gi, /\binterest rate/gi, /\bcentral bank/gi],
+  Technology: [/\btechnology\b/gi, /\btech\b/gi, /\bsoftware\b/gi, /\bcloud\b/gi, /\bsemiconductor/gi, /\bchips?\b/gi, /\bartificial intelligence\b/gi, /\bai\b/gi, /\bcyber/gi, /\bdata center/gi, /\bsmartphone/gi],
+  'Health Care': [/\bhealth\b/gi, /\bhealthcare\b/gi, /\bpharma/gi, /\bdrugs?\b/gi, /\bbiotech\b/gi, /\bvaccine/gi, /\bhospital/gi, /\bfda\b/gi, /\bmedical\b/gi],
+  'Consumer Discretionary': [/\bretail\b/gi, /\bconsumer\b/gi, /\bauto\b/gi, /\bairlines?\b/gi, /\btravel\b/gi, /\brestaurant/gi, /\bhotel/gi, /\be-?commerce\b/gi, /\bluxury\b/gi],
+  'Consumer Staples': [/\bfood\b/gi, /\bbeverage/gi, /\bgrocery\b/gi, /\bstaples\b/gi, /\btobacco\b/gi, /\bhousehold\b/gi],
+  Industrials: [/\bindustrial/gi, /\bmanufacturing\b/gi, /\bfactory/gi, /\bdefense\b/gi, /\baerospace\b/gi, /\bshipping\b/gi, /\bfreight\b/gi, /\brail\b/gi, /\bconstruction\b/gi, /\bmachinery\b/gi],
+  Utilities: [/\butilit(?:y|ies)\b/gi, /\belectricity\b/gi, /\bpower grid\b/gi, /\bwater\b/gi, /\brenewable/gi, /\bsolar\b/gi, /\bwind power\b/gi],
+  'Real Estate': [/\breal estate\b/gi, /\breit\b/gi, /\bhousing\b/gi, /\bproperty\b/gi, /\bmortgage/gi],
+  'Communication Services': [/\bmedia\b/gi, /\btelecom/gi, /\badvertising\b/gi, /\bstreaming\b/gi, /\bsocial media\b/gi, /\bentertainment\b/gi],
+  Government: [/\bgovernment\b/gi, /\bcongress\b/gi, /\bsenate\b/gi, /\bwhite house\b/gi, /\bfiscal\b/gi, /\bdeficit\b/gi, /\bbudget\b/gi, /\btax/gi, /\bregulation\b/gi, /\btariffs?\b/gi, /\btrade\b/gi, /\bsanctions?\b/gi, /\belections?\b/gi, /\bgeopolitic/gi],
+});
+
+function countPatternMatches(text, patterns) {
+  let count = 0;
+  for (const pattern of patterns) {
+    const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
+    const matches = String(text || '').match(new RegExp(pattern.source, flags));
+    if (matches) count += matches.length;
+  }
+  return count;
+}
+
+function assetClassForText(text) {
+  let best = 'macro';
+  let bestScore = 0;
+  for (const [assetClass, patterns] of Object.entries(ASSET_PATTERNS)) {
+    const score = countPatternMatches(text, patterns);
+    if (score > bestScore) {
+      best = assetClass;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+function sectorForStory(text, assetClass, ticker) {
+  if (ticker) {
+    const sector = sectorForTicker(ticker);
+    if (sector) return sector;
+  }
+  let best = null;
+  let bestScore = 0;
+  for (const [sector, patterns] of Object.entries(SECTOR_PATTERNS)) {
+    const score = countPatternMatches(text, patterns);
+    if (score > bestScore) {
+      best = sector;
+      bestScore = score;
+    }
+  }
+  if (best) return best;
+  if (assetClass === 'fx') return 'Currencies';
+  if (assetClass === 'rates') return 'Rates';
+  if (assetClass === 'crypto') return 'Crypto';
+  if (assetClass === 'commodity') return 'Commodities';
+  return 'Macro';
+}
+
 function categorizeItem(item, category, context) {
   const text = `${item.title} ${item.summary}`;
+  if (!isEnglishNews(text)) return false;
+
+  const matches = detectCompanies(text, { max: 2 });
+  const assetClass = matches.length ? 'equity' : assetClassForText(text);
+  const primaryTicker = matches.length ? matches[0].ticker : null;
+  item.assetClass = assetClass;
+  item.sector = sectorForStory(text, assetClass, primaryTicker);
 
   if (category === 'companies') {
     if (context.target) {
@@ -833,22 +1015,37 @@ function categorizeItem(item, category, context) {
       item.ticker = context.target.ticker || null;
       item.company = context.target.name || context.target.ticker || null;
       item.tags = context.target.ticker ? [context.target.ticker] : [];
+      item.assetClass = 'equity';
       item.sector = sectorForTicker(item.ticker);
       return true;
     }
-    const matches = detectCompanies(text, { max: 2 });
-    if (!matches.length) return false;
+    if (!matches.length && assetClass === 'macro') return false;
+    if (matches.length) {
+      item.ticker = matches[0].ticker;
+      item.company = matches[0].name;
+      item.tags = matches.map((match) => match.ticker);
+      item.assetClass = 'equity';
+      item.sector = sectorForTicker(item.ticker);
+    } else {
+      item.ticker = null;
+      item.company = null;
+      item.tags = [];
+    }
+    return true;
+  }
+
+  if (matches.length) {
     item.ticker = matches[0].ticker;
     item.company = matches[0].name;
-    item.tags = matches.map((match) => match.ticker);
-    item.sector = sectorForTicker(item.ticker);
-    return true;
+  } else {
+    item.ticker = null;
+    item.company = null;
   }
 
   if (category === 'sentiment') {
     const tags = macroTags(text, item.via);
-    if (!tags.length) return false;
     if (context.q && !text.toLowerCase().includes(context.q.toLowerCase())) return false;
+    if (!tags.length && assetClass === 'macro') return false;
     item.tags = tags;
     return true;
   }
@@ -1262,7 +1459,11 @@ async function fetchQuotes(definitions) {
 
 const HISTORY_TTL = 6 * 60 * 60 * 1000;
 const HISTORY_RETRY = 10 * 60 * 1000;
+const INDICATOR_TTL = 6 * 60 * 60 * 1000;
+const INDICATOR_RETRY = 10 * 60 * 1000;
 const PERIOD_SPECS = Object.freeze([
+  ['1M', 1 / 12],
+  ['6M', 0.5],
   ['1Y', 1],
   ['5Y', 5],
   ['10Y', 10],
@@ -1271,12 +1472,15 @@ const PERIOD_SPECS = Object.freeze([
 let historyCache = null;
 let historyExpires = 0;
 let historyInflight = null;
+let indicatorCache = null;
+let indicatorExpires = 0;
+let indicatorInflight = null;
 
 async function fetchHistories(definitions) {
   const histories = new Map();
 
   try {
-    const batch = await fetchSparkBatch(definitions, { range: '10y', interval: '1mo' });
+    const batch = await fetchSparkBatch(definitions, { range: '11y', interval: '1mo' });
     for (const [symbol, quote] of batch) {
       if (Array.isArray(quote.points) && quote.points.length >= 2) {
         histories.set(symbol, quote.points);
@@ -1290,7 +1494,7 @@ async function fetchHistories(definitions) {
   await mapLimit(missing, 6, async (definition) => {
     try {
       const quote = await fetchChart(definition.symbol, definition.decimals, {
-        range: '10y',
+        range: '11y',
         interval: '1mo',
       });
       if (Array.isArray(quote.points) && quote.points.length >= 2) {
@@ -1321,6 +1525,118 @@ async function getHistories() {
   } finally {
     if (historyInflight === promise) historyInflight = null;
   }
+}
+
+async function fetchIndicatorHistories() {
+  const histories = new Map();
+  try {
+    const batch = await fetchSparkBatch(INDEX_ITEMS, { range: '2y', interval: '1d' });
+    for (const [symbol, quote] of batch) {
+      if (Array.isArray(quote.points) && quote.points.length >= 200) {
+        histories.set(symbol, quote.points);
+      }
+    }
+  } catch {
+    // Fall back to individual requests below.
+  }
+
+  const missing = INDEX_ITEMS.filter((definition) => !histories.has(definition.symbol));
+  await mapLimit(missing, 6, async (definition) => {
+    try {
+      const quote = await fetchChart(definition.symbol, definition.decimals, {
+        range: '2y',
+        interval: '1d',
+      });
+      if (Array.isArray(quote.points) && quote.points.length >= 200) {
+        histories.set(definition.symbol, quote.points);
+      }
+    } catch {
+      // The indicator block stays empty for this index.
+    }
+  });
+  return histories;
+}
+
+function rsiValue(avgGain, avgLoss) {
+  if (!avgGain && !avgLoss) return 50;
+  if (!avgLoss) return 100;
+  const relative = avgGain / avgLoss;
+  return 100 - 100 / (1 + relative);
+}
+
+function calculateRsiSeries(closes, period = 14) {
+  if (!Array.isArray(closes) || closes.length <= period) return [];
+  let avgGain = 0;
+  let avgLoss = 0;
+  for (let index = 1; index <= period; index += 1) {
+    const change = closes[index] - closes[index - 1];
+    avgGain += Math.max(change, 0);
+    avgLoss += Math.max(-change, 0);
+  }
+  avgGain /= period;
+  avgLoss /= period;
+  const values = [rsiValue(avgGain, avgLoss)];
+  for (let index = period + 1; index < closes.length; index += 1) {
+    const change = closes[index] - closes[index - 1];
+    avgGain = (avgGain * (period - 1) + Math.max(change, 0)) / period;
+    avgLoss = (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
+    values.push(rsiValue(avgGain, avgLoss));
+  }
+  return values;
+}
+
+function computeIndexIndicators(points) {
+  const source = Array.isArray(points)
+    ? points
+        .filter((point) => Number.isFinite(point.t) && Number.isFinite(point.c))
+        .sort((a, b) => a.t - b.t)
+    : [];
+  if (source.length < 200) return null;
+  const closes = source.map((point) => point.c);
+  const sma200 = closes.slice(-200).reduce((sum, value) => sum + value, 0) / 200;
+  const rsi = calculateRsiSeries(closes, 14);
+  if (!rsi.length) return null;
+  const recent = rsi.slice(-252);
+  return {
+    sma200: roundTo(sma200, 2),
+    rsi14: roundTo(rsi[rsi.length - 1], 1),
+    rsi52High: roundTo(Math.max(...recent), 1),
+    rsi52Low: roundTo(Math.min(...recent), 1),
+    observations: closes.length,
+    asOf: isoSeconds(source[source.length - 1].t),
+  };
+}
+
+async function getIndexIndicators() {
+  if (indicatorCache && now() < indicatorExpires) return indicatorCache;
+  if (indicatorInflight) return indicatorInflight;
+
+  const promise = (async () => {
+    const histories = await fetchIndicatorHistories();
+    const indicators = new Map();
+    for (const definition of INDEX_ITEMS) {
+      const value = computeIndexIndicators(histories.get(definition.symbol));
+      if (value) indicators.set(definition.symbol, value);
+    }
+    indicatorCache = indicators;
+    indicatorExpires = now() + (indicators.size ? INDICATOR_TTL : INDICATOR_RETRY);
+    return indicators;
+  })();
+
+  indicatorInflight = promise;
+  try {
+    return await promise;
+  } finally {
+    if (indicatorInflight === promise) indicatorInflight = null;
+  }
+}
+
+function attachIndicators(quote, indicators) {
+  if (!quote || !indicators || !Number.isFinite(indicators.sma200) || !indicators.sma200) return;
+  quote.indicators = {
+    ...indicators,
+    sma200DiffPercent: round2(((quote.price - indicators.sma200) / indicators.sma200) * 100),
+  };
 }
 
 function attachPeriods(quote, points) {
@@ -1387,7 +1703,7 @@ function rateEntry(definition, value, previous, change, asOf, source) {
   };
 }
 
-function composeRatesGroups(rateMap, sofr) {
+function composeRatesGroups(rateMap, sofr, corporate = []) {
   const groups = [
     {
       id: 'us',
@@ -1396,7 +1712,7 @@ function composeRatesGroups(rateMap, sofr) {
       items: RATE_DEFS.filter((definition) => definition.group === 'us')
         .map((definition) => rateMap.get(definition.symbol))
         .filter(Boolean)
-        .concat(sofr ? [sofr] : []),
+        .concat(sofr ? [sofr] : [], corporate),
     },
     {
       id: 'sovereign',
@@ -1515,6 +1831,61 @@ function parseCnbcRateQuote(quote) {
   );
 }
 
+const CORPORATE_YIELD_TTL = 6 * 60 * 60 * 1000;
+let corporateYieldCache = null;
+let corporateYieldExpires = 0;
+let corporateYieldInflight = null;
+
+function parseVanguardSecYield(html, definition) {
+  const match = String(html).match(/secYield(?:&#34;|"):(?:&#34;|")([0-9.]+)%/i);
+  if (!match) return null;
+  const dateMatch = String(html).match(/secYieldAsOfDate(?:&#34;|"):(?:&#34;|")([^&"<]+)/i);
+  const rawDate = dateMatch ? dateMatch[1].trim() : "";
+  const parsedDate = rawDate ? new Date(`${rawDate} 12:00:00 UTC`) : null;
+  const asOf = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate.toISOString() : isoNow();
+  return rateEntry(definition, Number(match[1]), null, null, asOf, 'Vanguard / SEC yield');
+}
+
+async function fetchCorporateYields() {
+  const slugs = {
+    VCSH: 'https://investor.vanguard.com/investment-products/etfs/profile/vcsh',
+    VCIT: 'https://investor.vanguard.com/investment-products/etfs/profile/vcit',
+    VCLT: 'https://investor.vanguard.com/investment-products/etfs/profile/vclt',
+  };
+  const results = await Promise.all(
+    CORPORATE_BOND_DEFS.map(async (definition) => {
+      try {
+        const html = await fetchText(slugs[definition.symbol], {
+          timeout: 12000,
+          accept: 'text/html, */*',
+          userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+        });
+        return parseVanguardSecYield(html, definition);
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return results.filter(Boolean);
+}
+
+async function getCorporateYields() {
+  if (corporateYieldCache && now() < corporateYieldExpires) return corporateYieldCache;
+  if (corporateYieldInflight) return corporateYieldInflight;
+  const promise = (async () => {
+    const values = await fetchCorporateYields();
+    corporateYieldCache = values;
+    corporateYieldExpires = now() + (values.length ? CORPORATE_YIELD_TTL : HISTORY_RETRY);
+    return values;
+  })();
+  corporateYieldInflight = promise;
+  try {
+    return await promise;
+  } finally {
+    if (corporateYieldInflight === promise) corporateYieldInflight = null;
+  }
+}
+
 async function fetchRates() {
   const rateMap = new Map();
   const warnings = [];
@@ -1572,8 +1943,10 @@ async function fetchRates() {
     attachRatePeriods(rate, rateHistories.get(symbol));
   }
   if (sofr) attachRatePeriods(sofr, rateHistories.get(SOFR_DEF.symbol));
+  const corporate = await getCorporateYields().catch(() => []);
+  if (!corporate.length) warnings.push('Corporate bond SEC yields are unavailable');
 
-  return { groups: composeRatesGroups(rateMap, sofr), warnings };
+  return { groups: composeRatesGroups(rateMap, sofr, corporate), warnings };
 }
 
 const DEMO_RATES = Object.freeze({
@@ -1623,7 +1996,12 @@ function demoRates() {
     rateEntry(SOFR_DEF, 4.13, 4.15, -0.02, isoNow(), 'Demo data'),
     demoRateHistory(SOFR_DEF, 4.13),
   );
-  return composeRatesGroups(rateMap, sofr);
+  const corporate = [
+    rateEntry(CORPORATE_BOND_DEFS[0], 5.42, null, null, isoNow(), 'Demo data'),
+    rateEntry(CORPORATE_BOND_DEFS[1], 5.76, null, null, isoNow(), 'Demo data'),
+    rateEntry(CORPORATE_BOND_DEFS[2], 6.21, null, null, isoNow(), 'Demo data'),
+  ];
+  return composeRatesGroups(rateMap, sofr, corporate);
 }
 
 function demoSpark(previousClose, price, seed, decimals = 2, volatility = 0.006) {
@@ -1656,6 +2034,8 @@ const DEMO_MARKET = Object.freeze({
   '^DJI': { price: 44271.15, changePercent: 0.28, seed: 37, volatility: 0.005 },
   '^RUT': { price: 2381.64, changePercent: -0.35, seed: 53, volatility: 0.008 },
   '^VIX': { price: 17.86, changePercent: 3.21, seed: 59, volatility: 0.02 },
+  '^990100-USD-STRD': { price: 4753.52, changePercent: 0.42, seed: 61, volatility: 0.006 },
+  '^892400-USD-STRD': { price: 1085.26, changePercent: 0.37, seed: 62, volatility: 0.006 },
   '^AEX': { price: 915.42, changePercent: 0.71, seed: 67, volatility: 0.006 },
   '^FTSE': { price: 8471.2, changePercent: 0.22, seed: 71, volatility: 0.005 },
   '^GDAXI': { price: 24102.5, changePercent: -0.18, seed: 79, volatility: 0.007 },
@@ -1787,10 +2167,31 @@ function demoHistory(definition, price) {
   return points;
 }
 
+function demoIndicators(definition, price) {
+  let hash = 0;
+  for (let index = 0; index < definition.symbol.length; index += 1) {
+    hash = (hash * 37 + definition.symbol.charCodeAt(index)) % 100000;
+  }
+  const sma200 = price * (0.94 + (hash % 13) / 100);
+  const rsi14 = 40 + (hash % 32);
+  const rsi52Low = Math.max(20, rsi14 - 18 - (hash % 7));
+  const rsi52High = Math.min(85, rsi14 + 22 + (hash % 9));
+  return {
+    sma200: roundTo(sma200, definition.decimals || 2),
+    sma200DiffPercent: round2(((price - sma200) / sma200) * 100),
+    rsi14: roundTo(rsi14, 1),
+    rsi52High: roundTo(rsi52High, 1),
+    rsi52Low: roundTo(rsi52Low, 1),
+  };
+}
+
 function demoMarket() {
   const quotes = new Map();
   for (const definition of MARKET_ITEMS) {
     const quote = quoteEntry(definition, demoQuote(definition));
+    if (INDEX_ITEMS.some((item) => item.symbol === definition.symbol)) {
+      quote.indicators = demoIndicators(definition, quote.price);
+    }
     quotes.set(definition.symbol, attachPeriods(quote, demoHistory(definition, quote.price)));
   }
   const payload = composeMarketPayload({
@@ -1804,14 +2205,16 @@ function demoMarket() {
 }
 
 async function buildMarket() {
-  const [quoteResult, rateResult, histories] = await Promise.all([
+  const [quoteResult, rateResult, histories, indicators] = await Promise.all([
     fetchQuotes(MARKET_ITEMS),
     fetchRates(),
     getHistories().catch(() => new Map()),
+    getIndexIndicators().catch(() => new Map()),
   ]);
   const { quotes, failures } = quoteResult;
   for (const [symbol, quote] of quotes) {
     attachPeriods(quote, histories.get(symbol));
+    attachIndicators(quote, indicators.get(symbol));
   }
   const warnings = [
     ...failures.map(
@@ -1973,6 +2376,10 @@ const SENTIMENT_BASE_QUERY =
   '(Federal Reserve OR inflation OR interest rates OR Treasury yields OR banks OR government) (economy OR markets)';
 const WORLD_BASE_QUERY =
   '(geopolitics OR trade OR energy OR elections OR conflict) (world OR global)';
+const FX_QUERY =
+  '("foreign exchange" OR forex OR currencies OR dollar OR euro OR yen OR pound) (markets OR trading OR prices)';
+const COMMODITIES_QUERY =
+  '(oil OR crude OR gold OR copper OR "natural gas" OR wheat OR coffee OR commodities) (prices OR markets OR futures)';
 
 function buildSources(category, target, query) {
   const sources = [];
@@ -1996,6 +2403,8 @@ function buildSources(category, target, query) {
     sources.push(bingSource(COMPANIES_DEFAULT_QUERY));
     sources.push(googleSource(`${COMPANIES_DEFAULT_QUERY} when:2d`));
     sources.push(YAHOO_TOP, CNBC_TOP, MARKETWATCH_TOP, PR_NEWSWIRE);
+    sources.push(googleSource(`${FX_QUERY} when:2d`));
+    sources.push(googleSource(`${COMMODITIES_QUERY} when:2d`));
     return sources;
   }
 
@@ -2004,6 +2413,11 @@ function buildSources(category, target, query) {
     sources.push(bingSource(combined));
     sources.push(googleSource(`${combined} when:2d`));
     sources.push(FED_PRESS, ECB_PRESS, CNBC_FINANCE, MARKETWATCH_TOP);
+    if (!query) {
+      sources.push(YAHOO_TOP);
+      sources.push(googleSource(`${FX_QUERY} when:2d`));
+      sources.push(googleSource(`${COMMODITIES_QUERY} when:2d`));
+    }
     return sources;
   }
 
@@ -2011,6 +2425,11 @@ function buildSources(category, target, query) {
   sources.push(bingSource(combined));
   sources.push(googleSource(`${combined} when:2d`));
   sources.push(BBC_WORLD, NPR_WORLD, AL_JAZEERA);
+  if (!query) {
+    sources.push(YAHOO_TOP);
+    sources.push(googleSource(`${FX_QUERY} when:2d`));
+    sources.push(googleSource(`${COMMODITIES_QUERY} when:2d`));
+  }
   return sources;
 }
 
@@ -2046,6 +2465,7 @@ function normalizeItem(raw, source) {
 
   const byline = (publisher || source.publisher || publisherFromUrl(link) || source.via).trim();
   const summary = summarize(raw.description, title, byline);
+  if (!isEnglishNews(`${title} ${summary}`)) return null;
   const publishedAt = toIsoDate(raw.published);
 
   return {
@@ -2058,6 +2478,8 @@ function normalizeItem(raw, source) {
     publishedAt,
     ticker: null,
     company: null,
+    assetClass: 'macro',
+    sector: null,
     tags: [],
   };
 }
@@ -2229,6 +2651,9 @@ async function getNews(category, query, options = {}) {
 // ---------------------------------------------------------------------------
 
 function demoItem(base, category, index, ticker = null, company = null) {
+  const symbol = ticker ?? base.ticker ?? null;
+  const text = `${base.title} ${base.summary}`;
+  const assetClass = symbol ? 'equity' : assetClassForText(text);
   return {
     id: `demo-${category}-${index + 1}`,
     title: base.title,
@@ -2237,10 +2662,11 @@ function demoItem(base, category, index, ticker = null, company = null) {
     via: base.via || 'Google News',
     url: `https://example.com/tape-demo/${category}/${index + 1}`,
     publishedAt: new Date(now() - (base.minutesAgo || (index + 1) * 41) * 60000).toISOString(),
-    ticker: ticker ?? base.ticker ?? null,
+    ticker: symbol,
     company: company ?? base.company ?? null,
-    sector: sectorForTicker(ticker ?? base.ticker),
-    tags: base.tags ? [...base.tags] : base.ticker ? [base.ticker] : [],
+    assetClass,
+    sector: symbol ? sectorForTicker(symbol) : sectorForStory(text, assetClass, null),
+    tags: base.tags ? [...base.tags] : symbol ? [symbol] : [],
   };
 }
 
@@ -2504,6 +2930,10 @@ const CLEAN_ROUTES = {
   '/sentiment': 'sentiment.html',
   '/world': 'world.html',
   '/options': 'options.html',
+  '/valuation': 'watchlist.html',
+  '/watchlist': 'watchlist.html',
+  '/preview-all': 'preview-all.html',
+  '/preview-valuation': 'preview-valuation.html',
 };
 
 function cacheForFile(extension) {
@@ -2568,13 +2998,35 @@ async function handleStatic(req, res, url) {
 
   const extension = path.extname(target).toLowerCase();
   const contentType = MIME_TYPES[extension] || 'application/octet-stream';
+  const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`;
+  const lastModified = new Date(info.mtimeMs).toUTCString();
   const headers = {
     ...SECURITY_HEADERS,
     'content-type': contentType,
     'content-length': info.size,
     'cache-control': cacheForFile(extension),
     'accept-ranges': 'none',
+    etag,
+    'last-modified': lastModified,
   };
+
+  const ifNoneMatch = req.headers['if-none-match'];
+  const ifModifiedSince = req.headers['if-modified-since'];
+  const notModified =
+    (ifNoneMatch && ifNoneMatch === etag) ||
+    (!ifNoneMatch &&
+      ifModifiedSince &&
+      Date.parse(ifModifiedSince) >= Math.floor(info.mtimeMs / 1000) * 1000);
+  if (notModified) {
+    res.writeHead(304, {
+      ...SECURITY_HEADERS,
+      'cache-control': headers['cache-control'],
+      etag,
+      'last-modified': lastModified,
+    });
+    res.end();
+    return;
+  }
 
   if (req.method === 'HEAD') {
     res.writeHead(200, headers);

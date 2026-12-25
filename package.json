@@ -11,7 +11,7 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "check": "node --check server.mjs && node --check lib/companies.mjs && node --check public/app.js"
+    "check": "node --check server.mjs && node --check lib/companies.mjs && node --check public/app.js && node --check public/watchlist.js"
   },
   "keywords": [
     "finance",
