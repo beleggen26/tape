@@ -2,7 +2,7 @@ name: Refresh options data
 
 on:
   schedule:
-    - cron: "30 22 * * 1-5"
+    - cron: "15 21 * * 1-5"
   workflow_dispatch:
 
 permissions:
