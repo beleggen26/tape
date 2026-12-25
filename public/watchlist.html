@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAPE — Valuation Top 101</title>
+  <meta name="description" content="TAPE Valuation: an audited reverse-valuation screener for 101 global companies, with live prices and editable model assumptions.">
+  <meta property="og:title" content="TAPE — Valuation Top 101">
+  <meta property="og:description" content="An audited reverse-valuation screener for 101 companies: what growth, returns and cash conversion is priced in?"/>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TAPE">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#08090b">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261225d">
+  <link rel="stylesheet" href="watchlist.css?v=20261225a">
+  <script src="app.js?v=20261225d" defer></script>
+  <script src="watchlist-data.js?v=20261225a" defer></script>
+  <script src="watchlist.js?v=20261225a" defer></script>
+</head>
+<body data-page="valuation">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="demo-banner" id="demo-banner" hidden>
+    <span class="demo-banner__tag">Preview</span>
+    <span>You are viewing sample data. Live sources are not connected in this mode.</span>
+  </div>
+<header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="TAPE — home">
+        <span class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 19V11M9 19V5M14 19V14M19 19V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-lockup">
+          <span class="brand-name">TAPE</span>
+          <span class="brand-tag">US market intelligence</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="/"><span class="nav-num">01</span><span class="nav-label">Markets</span></a>
+        <a class="nav-link" href="/companies"><span class="nav-num">02</span><span class="nav-label">Companies</span></a>
+        <a class="nav-link" href="/sentiment"><span class="nav-num">03</span><span class="nav-label">Sentiment</span></a>
+        <a class="nav-link" href="/world"><span class="nav-num">04</span><span class="nav-label">World</span></a>
+        <a class="nav-link" href="/options"><span class="nav-num">05</span><span class="nav-label">Options</span></a>
+        <a class="nav-link is-active" href="/valuation" aria-current="page"><span class="nav-num">06</span><span class="nav-label">Valuation</span></a>
+      </nav>
+      <div class="header-status" role="group" aria-label="New York market clock">
+        <span class="status-light" id="header-light" aria-hidden="true"></span>
+        <span class="header-time" id="header-clock">New York —</span>
+        <span class="header-market" id="header-market">—</span>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="page-shell watchlist-page">
+    <section class="page-hero watchlist-hero">
+      <div class="page-hero__copy">
+        <div class="eyebrow"><span class="eyebrow-num">06</span><span>Valuation · reverse model</span></div>
+        <h1>Valuation,<br><em>audited.</em></h1>
+        <p class="hero-deck">An audited reverse-valuation screener for 101 quality names: what growth, returns and cash conversion the market is currently pricing in. Click any card to inspect the assumptions, stress-test them or override an input.</p>
+        <div class="watchlist-snapshot" id="hdrSub">Loading valuation snapshot…</div>
+      </div>
+      <aside class="scan-card watchlist-status-card" aria-label="Valuation coverage">
+        <div class="scan-card__top">
+          <span class="kicker">Coverage</span>
+          <span class="pill-ok">101 names</span>
+        </div>
+        <div class="watchlist-status-line"><span>Valuation</span><strong>Optical + risk flags</strong></div>
+        <div class="watchlist-status-line"><span>Methods</span><strong>FCF, P/B &amp; REIT routing</strong></div>
+        <div class="watchlist-status-line"><span>Prices</span><strong id="watchlist-price-status">Daily refresh</strong></div>
+        <div class="watchlist-status-line"><span>Fundamentals</span><strong id="watchlist-fundamentals-status">Dec 1, 2026 audit</strong></div>
+        <p class="watchlist-status-note">Analytical tool only. Not investment advice.</p>
+      </aside>
+    </section>
+
+    <div class="disclaimer-bar">
+      <strong>Analytical Screening Tool Only — Not Investment Advice:</strong> Reverse-valuation outputs isolate market-implied assumptions from consensus &amp; snapshot inputs. Derived historical estimates are explicitly labeled <em>Est.</em>; verify against primary SEC/IFRS filings before trading.
+    </div>
+
+
+<nav class="bot-nav watchlist-tabs" aria-label="Valuation sections">
+  <button class="nav-btn active" data-tab="rank"><span class="ico">🏆</span>Rank (101)</button>
+  <button class="nav-btn" data-tab="compare"><span class="ico">⚖️</span>Compare</button>
+  <button class="nav-btn" data-tab="methods"><span class="ico">📐</span>Rules &amp; Key</button>
+  <button class="nav-btn" data-tab="model"><span class="ico">⚙️</span>Model &amp; Audit</button>
+</nav>
+
+<div class="wrap watchlist-wrap">
+  <!-- TAB 1: RANK -->
+  <section id="view-rank" class="view-sec active">
+    <div class="search-row">
+      <input type="search" id="searchInput" placeholder="Search ticker, company, sector, or flag...">
+      <button class="btn-sec" id="btnLoadMore" style="display:none;">Show All</button>
+    </div>
+
+    <div class="seg-row" id="sortSeg">
+      <button class="seg-btn active" data-sort="optical">📐 Optical Val</button>
+      <button class="seg-btn" data-sort="riskAdj">🏆 Risk-Adj</button>
+      <button class="seg-btn" data-sort="irr">📈 5Y IRR</button>
+      <button class="seg-btn" data-sort="mcap">🏛️ Mkt Cap</button>
+    </div>
+
+    <div class="chip-scroll" id="filterChips">
+      <button class="chip active" data-filter="ALL">All (101)</button>
+      <button class="chip" data-filter="CHEAP">🟢 Optically Cheap (&lt;44)</button>
+      <button class="chip" data-filter="NO_FLAGS">🛡️ Clean (0 Risk Flags)</button>
+      <button class="chip" data-filter="HAS_FLAGS">⚠️ Has Risk Flags</button>
+      <button class="chip" data-filter="FIN">🏦 Banks &amp; Financials</button>
+      <button class="chip" data-filter="REIT">🏢 REITs</button>
+      <button class="chip" data-filter="CLAMPED">🔧 Data Clamped / Audit</button>
+    </div>
+
+    <div class="score-key">
+      <span><strong>Optical Valuation Score (0–100):</strong> <code>0–43</code> Cheap (low implied hurdle) • <code>44–62</code> Fair • <code>63–100</code> Expensive.</span>
+      <span><strong>Separate Risk Flags:</strong> Country/FX, Leverage, Accruals, Insider Flow, or Clamped Data are shown separately and never overwrite the Optical Valuation label.</span>
+    </div>
+
+    <div id="cardList"></div>
+  </section>
+
+  <!-- TAB 2: COMPARE -->
+  <section id="view-compare" class="view-sec">
+    <div class="panel">
+      <div class="panel-title">Side-by-Side Peer Comparison (Industry-Aware)</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px;">
+        <select id="cmp1"></select>
+        <select id="cmp2"></select>
+        <select id="cmp3"></select>
+      </div>
+      <div id="compareTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: METHODS & ASSUMPTIONS -->
+  <section id="view-methods" class="view-sec">
+    <div class="panel">
+      <div class="panel-title">1. Industry Routing Rules (Why Banks/REITs Never Use FCF DCF)</div>
+      <table>
+        <thead>
+          <tr><th>Asset Class</th><th>Active Valuation Methods (100% Weight)</th><th>Marked ⛔ Unsuitable (0% Weight)</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Operating Companies</strong><br><span style="color:var(--muted);font-size:0.7rem;">Tech, Health, Ind., Cons.</span></td>
+            <td>#1a Post-Y4 Implied gT, #1b Exit P/E, #2 10Y Reverse FCF CAGR, #3 Lynch Total-Yield PEGY, #4 Reverse EV/NOPAT, #5 Zero-Growth EPV Floor</td>
+            <td>Bank Residual Income P/B, REIT AFFO Yield</td>
+          </tr>
+          <tr>
+            <td><strong>Banks &amp; Insurers (FIN)</strong><br><span style="color:var(--muted);font-size:0.7rem;">ITUB, NU, SAN, SOFI, WFC, GS, BRK B, CB, PGR, etc.</span></td>
+            <td>#1a Justified P/B Implied ROE vs. Actual ROE, #1b Equity Exit P/E, #2 Reverse DDM / Total-Payout Growth, #3 Lynch Total-Yield PEGY, #4 Tangible Book Floor</td>
+            <td>#2 10Y Enterprise FCF, #4 Reverse EV/NOPAT, #5 EV-based EPV, EV/EBITDA, P/FCF, FCF Margin, Net Debt/EBITDA</td>
+          </tr>
+          <tr>
+            <td><strong>REITs</strong><br><span style="color:var(--muted);font-size:0.7rem;">DLR, VICI</span></td>
+            <td>#1a Implied AFFO Terminal Growth, #1b Exit P/AFFO, #2 10Y Reverse AFFO Hurdle, #3 Dividend-Adjusted P/AFFO Growth, #5 Property Cap-Rate Floor</td>
+            <td>GAAP EPS PEG, GAAP ROE / Book Value multiples</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">2. Documented Valuation &amp; Risk Flag Thresholds</div>
+      <table>
+        <thead>
+          <tr><th>Output / Rule</th><th>Exact Threshold</th><th>Analytical Rationale</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Valuation Label</strong></td>
+            <td><code>Optical &lt; 44</code> = Cheap<br><code>44–62</code> = Fair Value<br><code>&gt; 62</code> = Expensive</td>
+            <td>Measures purely whether market-implied growth/multiples sit below, at, or above historical &amp; sector benchmarks.</td>
+          </tr>
+          <tr>
+            <td><strong>Optical Score Blend</strong></td>
+            <td>Oper: <code>35% s1 + 25% s2 + 15% s3 + 15% s4 + 10% s5</code><br>FIN: <code>40% s1 + 25% s2 + 20% s3 + 15% s4</code></td>
+            <td>Uses identical sub-scores in both display and composite (when PEGY is negative/broken, <code>s3 = 88</code> in both).</td>
+          </tr>
+          <tr>
+            <td><strong>Risk Flag Triggers</strong><br><span style="color:var(--muted);font-size:0.7rem;">(Shown separately)</span></td>
+            <td>Country/FX: <code>Geo ≥ GeoThreshold</code> (default 50)<br>Leverage: <code>NetDebt/EBITDA &gt; 3.5x</code> (Oper)<br>Accruals: <code>Sloan &gt; 5.0%</code><br>Insider: <code>90d Cluster Selling</code><br>Buffett $1: <code>&lt; $0.80</code> (when RevG &lt; 15%)</td>
+            <td>Decouples structural, sovereign, and accounting risks from valuation so high-ROE emerging-market banks (e.g., ITUB) are not mislabeled as expensive.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">3. Named Model Constants &amp; Editable Assumptions</div>
+      <div id="assumptionsTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: MODEL & DATA AUDIT -->
+  <section id="view-model" class="view-sec">
+    <div class="panel">
+      <div class="panel-title">Macro &amp; Risk Threshold Sliders (Live Recalculation)</div>
+      <div class="ctrl-row">
+        <label>10Y US Risk-Free Rate (Rf) <span id="lblRf">4.98%</span></label>
+        <input type="range" id="slRf" min="3.0" max="6.5" step="0.02" value="4.98">
+      </div>
+      <div class="ctrl-row">
+        <label>Equity Risk Premium (ERP) <span id="lblErp">4.60%</span></label>
+        <input type="range" id="slErp" min="3.5" max="6.5" step="0.05" value="4.60">
+      </div>
+      <div class="ctrl-row">
+        <label>Country / Sovereign Risk Flag Threshold <span id="lblGeoThresh">50 / 100</span></label>
+        <input type="range" id="slGeoThresh" min="20" max="90" step="5" value="50">
+      </div>
+      <div class="ctrl-row" style="margin-bottom:4px;">
+        <label>Forward EPS Stress Scenario</label>
+        <div class="seg-row" style="grid-template-columns:repeat(3,1fr); margin-bottom:0;" id="stressSeg">
+          <button class="seg-btn active" data-stress="0">Base (0%)</button>
+          <button class="seg-btn" data-stress="-0.15">-15% Cut</button>
+          <button class="seg-btn" data-stress="-0.30">-30% Bust</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Methodology Switches</div>
+      <div class="toggle-row">
+        <div><strong>Include Sovereign Country Risk Premium (CRP) in ke</strong><br><span style="color:var(--muted);font-size:0.71rem;">Adds Brazil (+3.5%), China (+2.8%), Korea (+1.1%), Taiwan (+1.2%) to USD cost of equity.</span></div>
+        <input type="checkbox" id="chkCrp" checked>
+      </div>
+      <div class="toggle-row">
+        <div><strong>SBC-Adjusted True FCF (Operating Firms)</strong><br><span style="color:var(--muted);font-size:0.71rem;">Deducts Stock-Based Compensation from FCF conversion so high-SBC tech isn't overstated.</span></div>
+        <input type="checkbox" id="chkSbc" checked>
+      </div>
+      <div class="toggle-row">
+        <div><strong>Mid-Cycle Margin Normalization</strong><br><span style="color:var(--muted);font-size:0.71rem;">Tempers peak-cycle semi/hardware earnings when TTM OpM exceeds 5Y historical norm.</span></div>
+        <input type="checkbox" id="chkMid" checked>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Data Provenance, Self-Test Status &amp; Export</div>
+      <div id="selfTestBox" style="font-size:0.75rem; margin-bottom:10px;"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="btn-primary" id="btnExportCsv">⬇️ Export Audited CSV (Est. Labeled)</button>
+        <button class="btn-sec" id="btnShowExcluded">📋 View 82 Excluded Tickers</button>
+      </div>
+      <div id="excludedBox" style="display:none; margin-top:10px; font-size:0.73rem; color:var(--muted); background:var(--card2); padding:9px; border-radius:8px;"></div>
+    </div>
+  </section>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop">
+  <div class="sheet">
+    <div class="sheet-hdr">
+      <div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong id="shTitle" style="font-size:1.05rem;">—</strong>
+          <span id="shClassBadge" class="badge b-blue">OPER</span>
+          <span id="shProvBadge" class="badge b-gray">Source</span>
+        </div>
+        <div id="shSub" style="font-size:0.74rem; color:var(--muted); margin-top:2px;">—</div>
+      </div>
+      <button class="close-btn" id="btnCloseSheet">✕</button>
+    </div>
+    <div class="sheet-tabs" id="sheetTabs">
+      <button class="st-btn active" data-stab="val">⚡ Reverse Val</button>
+      <button class="st-btn" data-stab="m30">📊 Top 30 Metrics</button>
+      <button class="st-btn" data-stab="risk">🛡️ Risk &amp; Macro</button>
+      <button class="st-btn" data-stab="whatif">🎛️ What-If / Audit</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="footer-wordmark">TAPE</span>
+        <p>One clean surface for the US market, its companies, the macro picture and the world around it.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Markets</a>
+        <a href="/companies">Companies</a>
+        <a href="/sentiment">Sentiment</a>
+        <a href="/world">World</a>
+        <a href="/options">Options</a>
+        <a href="/valuation">Valuation</a>
+      </nav>
+      <div class="footer-meta">
+        <span class="mono">US EDITION</span>
+        <span id="footer-year">2026</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Valuation prices by CNBC / Tradeweb · Fundamentals Dec 1, 2026 · Quotes by Yahoo Finance</span>
+      <span>For information only. Not investment advice.</span>
+    </div>
+  </footer>
+  <noscript><div class="noscript">TAPE needs JavaScript to load the valuation page. Please enable it and reload.</div></noscript>
+</body>
+</html>

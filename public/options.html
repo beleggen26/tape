@@ -16,9 +16,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261216b">
-  <script src="app.js?v=20261216b" defer></script>
-  <script src="options.js?v=20261216b" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225d">
+  <script src="app.js?v=20261225d" defer></script>
+  <script src="options.js?v=20261225d" defer></script>
 </head>
 <body data-page="options">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -58,6 +58,9 @@
         <a class="nav-link is-active" href="/options" aria-current="page">
           <span class="nav-num">05</span><span class="nav-label">Options</span>
         </a>
+        <a class="nav-link" href="/valuation">
+          <span class="nav-num">06</span><span class="nav-label">Valuation</span>
+        </a>
       </nav>
 
       <div class="header-status" role="group" aria-label="New York market clock">
@@ -82,7 +85,7 @@
         <small>optionable companies</small>
       </div>
       <div class="options-stat">
-        <span class="kicker">Highest IV rank</span>
+        <span class="kicker">Highest IV percentile</span>
         <strong id="options-top">—</strong>
         <small>leader on the list</small>
       </div>
@@ -122,16 +125,16 @@
         <caption class="sr-only">Largest optionable companies, sortable by column</caption>
         <thead>
           <tr>
-            <th scope="col" aria-sort="none" title="Original rank by 52-week IV rank; it stays with the company when you sort by another column."><button class="options-sort" type="button" data-sort-key="rank">#<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
-            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="company">Company<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
-            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="symbol">Symbol<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
-            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="marketCap">Market cap<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
-            <th scope="col" aria-sort="descending" title="One-year high/low range of 30-day implied volatility; 30 days is the option tenor, not the lookback."><button class="options-sort" type="button" data-sort-key="ivRank">52W IV rank (OptionCharts)<span class="options-sort-arrow" aria-hidden="true">↓</span></button></th>
-            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="iv">30D IV<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
-            <th scope="col" aria-sort="none" title="Share of trading days over the past year with lower 30-day implied volatility."><button class="options-sort" type="button" data-sort-key="ivPercentile">IV percentile (OptionCharts)<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none" title="Rank by 52-week IV percentile; it stays with the company when you sort by another column."><button class="options-sort" type="button" data-sort-key="rank">#<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="descending" title="Share of trading days over the past year with lower 30-day implied volatility."><button class="options-sort" type="button" data-sort-key="ivPercentile">IV percentile<span class="options-sort-arrow" aria-hidden="true">↓</span></button></th>
             <th scope="col" aria-sort="none" title="Put open interest divided by call open interest. Highest first."><button class="options-sort" type="button" data-sort-key="putCall">Put/Call OI<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
-            <th scope="col" aria-sort="none" title="Lowest positive P/E first. Negative or missing ratios stay at the bottom."><button class="options-sort" type="button" data-sort-key="peTtm">P/E TTM<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none" title="Lowest positive P/E up to 100 first. Values over 100, negative or missing stay at the bottom."><button class="options-sort" type="button" data-sort-key="peTtm">P/E TTM<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="iv">30D IV<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="marketCap">Market cap<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="symbol">Symbol<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="company">Company<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
             <th scope="col" aria-sort="none"><button class="options-sort" type="button" data-sort-key="country">Country<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
+            <th scope="col" aria-sort="none" title="One-year high/low range of 30-day implied volatility; 30 days is the option tenor, not the lookback."><button class="options-sort" type="button" data-sort-key="ivRank">52W IV rank<span class="options-sort-arrow" aria-hidden="true">↕</span></button></th>
           </tr>
         </thead>
         <tbody id="options-table-body"></tbody>
@@ -142,7 +145,7 @@
     <div class="options-method">
       <div>
         <span class="kicker">Method</span>
-        <p>The table opens ranked descending by 52-week IV rank. Click a column heading to sort; click it again to reverse. Missing or negative P/E values stay at the bottom. The universe starts with the largest companies by market cap worldwide and keeps those with US-listed options; if fewer than 1,000 qualify, the list is filled with the largest US optionable companies. IV rank, current 30-day IV and IV percentile come from OptionCharts. Its IV rank compares the current 30-day IV with its high/low over the prior year: the 30 days is the option tenor, not the lookback. Other providers (for example Barchart) can show different IV rank and percentile values because they measure IV differently and update at different times. Put/Call OI is the open-interest ratio: put open interest divided by call open interest; clicking it sorts highest first. P/E is the trailing price-to-earnings ratio; it is left blank when the source reports no positive ratio (for example negative earnings). Market caps and country come from CompaniesMarketCap.</p>
+        <p>The table opens ranked descending by 52-week IV percentile. Click a column heading to sort; click it again to reverse. The # column follows the same percentile ranking. P/E starts lowest-first; values over 100, negative or missing stay at the bottom. The universe starts with the largest companies by market cap worldwide and keeps those with US-listed options; if fewer than 1,000 qualify, the list is filled with the largest US optionable companies. IV rank, current 30-day IV, IV percentile, Put/Call OI and P/E come from OptionCharts. IV rank compares the current 30-day IV with its high/low over the prior year: 30 days is the option tenor, not the lookback. IV percentile is the share of the past year with lower 30-day IV. OptionCharts uses the average IV of options expiring nearest 30 days; other providers such as Barchart can show different values because their IV definitions and update times differ. Put/Call OI is put open interest divided by call open interest, not the volume ratio. P/E is the trailing price-to-earnings ratio; it is blank when the source reports no positive ratio. Market cap and country come from CompaniesMarketCap.</p>
       </div>
       <div>
         <span class="kicker">Data note</span>
@@ -163,6 +166,7 @@
         <a href="/sentiment">Sentiment</a>
         <a href="/world">World</a>
         <a href="/options">Options</a>
+        <a href="/valuation">Valuation</a>
       </nav>
       <div class="footer-meta">
         <span class="mono">US EDITION</span>

@@ -6,7 +6,7 @@
   const state = {
     items: [],
     query: "",
-    sortKey: "ivRank",
+    sortKey: "ivPercentile",
     sortDir: "desc",
     sortTouched: new Set(),
   };
@@ -103,6 +103,7 @@
     const number = Number(raw);
     if (!Number.isFinite(number)) return null;
     if (config.type === "positive-number" && number <= 0) return null;
+    if (key === "peTtm" && number > 100) return null;
     return number;
   }
 
@@ -169,27 +170,20 @@
   }
 
   function rowMarkup(item) {
-    const rank = Number(item.ivRank);
-    const bar = Number.isFinite(rank) ? Math.max(0, Math.min(100, rank)) : 0;
     return `
       <tr data-symbol="${escapeHTML(item.symbol || "")}" data-rank="${escapeHTML(item.rank ?? "")}">
         <td class="options-rank-cell">${escapeHTML(item.rank ?? "—")}</td>
-        <td class="options-company-cell">
-          <strong>${escapeHTML(item.name || "—")}</strong>
-        </td>
-        <td><span class="options-symbol">${escapeHTML(item.symbol || "—")}</span></td>
-        <td class="options-number-cell">${escapeHTML(formatMarketCap(item.marketCap))}</td>
-        <td class="options-iv-cell">
-          <div class="options-iv-rank">
-            <span>${escapeHTML(formatPercent(item.ivRank, 2))}</span>
-            <i aria-hidden="true"><b style="width:${bar}%"></b></i>
-          </div>
-        </td>
-        <td class="options-number-cell">${escapeHTML(formatPercent(item.iv, 1))}</td>
         <td class="options-number-cell">${escapeHTML(formatPercent(item.ivPercentile, 1))}</td>
         <td class="options-number-cell">${escapeHTML(formatRatio(item.putCall))}</td>
         <td class="options-number-cell">${escapeHTML(formatPe(item.peTtm))}</td>
+        <td class="options-number-cell">${escapeHTML(formatPercent(item.iv, 1))}</td>
+        <td class="options-number-cell">${escapeHTML(formatMarketCap(item.marketCap))}</td>
+        <td><span class="options-symbol">${escapeHTML(item.symbol || "—")}</span></td>
+        <td class="options-company-cell">
+          <strong>${escapeHTML(item.name || "—")}</strong>
+        </td>
         <td class="options-country-cell">${escapeHTML(item.country || "—")}</td>
+        <td class="options-number-cell">${escapeHTML(formatPercent(item.ivRank, 2))}</td>
       </tr>`;
   }
 
@@ -227,7 +221,7 @@
       if (window.__OPTIONS_DATA__) {
         payload = window.__OPTIONS_DATA__;
       } else {
-        const response = await fetch(`options-data.json?ts=${Date.now()}`, { cache: "no-store" });
+        const response = await fetch("options-data.json", { cache: "no-cache" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         payload = await response.json();
       }
@@ -244,7 +238,7 @@
       const top = $("#options-top");
       const date = $("#options-date");
       if (count) count.textContent = items.length.toLocaleString("en-US");
-      if (top) top.textContent = `${items[0].symbol || "—"} ${formatPercent(items[0].ivRank, 1)}`;
+      if (top) top.textContent = `${items[0].symbol || "—"} ${formatPercent(items[0].ivPercentile, 1)}`;
       if (date) date.textContent = formatDate(payload.generatedAt);
 
       render();

@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261216b">
-  <script src="app.js?v=20261216b" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225d">
+  <script src="app.js?v=20261225d" defer></script>
 </head>
 <body data-page="world">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -57,6 +57,9 @@
         <a class="nav-link" href="/options">
           <span class="nav-num">05</span><span class="nav-label">Options</span>
         </a>
+        <a class="nav-link" href="/valuation">
+          <span class="nav-num">06</span><span class="nav-label">Valuation</span>
+        </a>
       </nav>
 
       <div class="header-status" role="group" aria-label="New York market clock">
@@ -95,6 +98,10 @@
         <label class="news-filter">
           <span>Source</span>
           <select id="news-source-filter"><option value="all">All sources</option></select>
+        </label>
+        <label class="news-filter" id="news-asset-filter-wrap">
+          <span>Asset</span>
+          <select id="news-asset-filter"><option value="all">All assets</option></select>
         </label>
         <label class="news-filter" id="news-sector-filter-wrap">
           <span>Sector</span>
@@ -188,6 +195,7 @@
         <a href="/sentiment">Sentiment</a>
         <a href="/world">World</a>
         <a href="/options">Options</a>
+        <a href="/valuation">Valuation</a>
       </nav>
       <div class="footer-meta">
         <span class="mono">US EDITION</span>

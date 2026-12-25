@@ -19,12 +19,12 @@
   const PAGE_META = {
     companies: {
       category: "companies",
-      feedLabel: "US company wire",
+      feedLabel: "Companies & markets",
       empty: "Try another ticker, a company name, or refresh in a moment.",
     },
     sentiment: {
       category: "sentiment",
-      feedLabel: "Macro & policy wire",
+      feedLabel: "Macro & markets",
       empty: "Try another theme, or refresh in a moment.",
     },
     world: {
@@ -117,8 +117,23 @@
     ],
   };
 
+  const ASSET_CLASSES = [
+    { id: "equity", label: "Equities", short: "Equity" },
+    { id: "fx", label: "Currencies", short: "FX" },
+    { id: "commodity", label: "Commodities", short: "Commodities" },
+    { id: "rates", label: "Rates & bonds", short: "Rates" },
+    { id: "crypto", label: "Crypto", short: "Crypto" },
+    { id: "macro", label: "Macro", short: "Macro" },
+  ];
+  const ASSET_LABEL_BY_ID = Object.fromEntries(ASSET_CLASSES.map((item) => [item.id, item]));
+
+  function assetShortLabel(id) {
+    return ASSET_LABEL_BY_ID[id]?.short || id || "";
+  }
+
   const MARKET_PERIODS = ["1D", "1Y", "5Y", "10Y"];
-  const PERIOD_YEARS = { "1Y": 1, "5Y": 5, "10Y": 10 };
+  const INDEX_PERIODS = ["1D", "1M", "6M", "1Y", "5Y", "10Y"];
+  const PERIOD_YEARS = { "1M": 1 / 12, "6M": 0.5, "1Y": 1, "5Y": 5, "10Y": 10 };
 
   const INDEX_CODES = {
     "^GSPC": "SPX",
@@ -151,6 +166,7 @@
       filter: "all",
       filters: {
         source: "all",
+        asset: "all",
         date: "all",
         sector: "all",
         watchlist: false,
@@ -165,9 +181,13 @@
       requestId: 0,
     },
     watchlist: {},
+    blockedWords: [],
+    display: { theme: "dark", fontSize: "medium", voiceName: "" },
   };
 
   const WATCHLIST_KEY = "tape.watchlist.v1";
+  const DISPLAY_KEY = "tape.display.v1";
+  const BLOCKED_WORDS_KEY = "tape.news.blocked.v1";
 
   function loadWatchlist() {
     try {
@@ -240,6 +260,672 @@
     if (IS_NEWS_PAGE && state.news.data && state.news.filters.watchlist) {
       refreshNewsView();
     }
+  }
+
+  function loadDisplay() {
+    try {
+      const raw = window.localStorage.getItem(DISPLAY_KEY);
+      if (!raw) return { theme: "dark", fontSize: "medium", voiceName: "" };
+      const parsed = JSON.parse(raw);
+      return {
+        theme: parsed && parsed.theme === "light" ? "light" : "dark",
+        fontSize: ["small", "medium", "large"].includes(parsed && parsed.fontSize)
+          ? parsed.fontSize
+          : "medium",
+        voiceName: parsed && typeof parsed.voiceName === "string" ? parsed.voiceName : "",
+      };
+    } catch {
+      return { theme: "dark", fontSize: "medium", voiceName: "" };
+    }
+  }
+
+  function saveDisplay() {
+    try {
+      window.localStorage.setItem(DISPLAY_KEY, JSON.stringify(state.display));
+    } catch {
+      // Private mode or blocked storage: settings still apply for this page.
+    }
+  }
+
+  function updateDisplayControls() {
+    $$("[data-display-theme]").forEach((button) => {
+      const active = button.dataset.displayTheme === state.display.theme;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    $$("[data-display-font]").forEach((button) => {
+      const active = button.dataset.displayFont === state.display.fontSize;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function applyDisplay() {
+    const root = document.documentElement;
+    root.dataset.theme = state.display.theme === "light" ? "light" : "dark";
+    root.dataset.fontSize = state.display.fontSize || "medium";
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", state.display.theme === "light" ? "#f7f5ee" : "#08090b");
+    }
+    updateDisplayControls();
+  }
+
+  function showToast(message) {
+    let toast = document.querySelector(".toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add("is-visible");
+    window.clearTimeout(showToast.timer);
+    showToast.timer = window.setTimeout(() => toast.classList.remove("is-visible"), 2800);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fall through to the textarea fallback.
+    }
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      return copied;
+    } catch {
+      return false;
+    }
+  }
+
+  async function shareCurrentPage() {
+    const url = window.location.href;
+    const payload = {
+      title: document.title,
+      text: "TAPE — markets, companies, sentiment and world news.",
+      url,
+    };
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share(payload);
+        return;
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+      }
+    }
+    const copied = await copyText(url);
+    showToast(copied ? "Link copied to clipboard" : "Could not copy the link");
+  }
+
+  function openDisplayPanel(trigger) {
+    const panel = document.getElementById("display-panel");
+    if (!panel) return;
+    closeNewsBlockPanel();
+    updateDisplayControls();
+    panel.hidden = false;
+    document.body.classList.add("display-open");
+    if (trigger) trigger.setAttribute("aria-expanded", "true");
+    const focusTarget = panel.querySelector('[data-display-theme].is-active') || panel.querySelector("button");
+    if (focusTarget) focusTarget.focus();
+  }
+
+  function closeDisplayPanel() {
+    const panel = document.getElementById("display-panel");
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    document.body.classList.remove("display-open");
+    const trigger = document.querySelector("[data-display-open]");
+    if (trigger) {
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.focus();
+    }
+  }
+
+  function initDisplayPanel() {
+    if (document.getElementById("display-panel")) return;
+    const panel = document.createElement("div");
+    panel.className = "display-panel";
+    panel.id = "display-panel";
+    panel.hidden = true;
+    panel.innerHTML = `
+      <div class="display-panel__backdrop" data-display-close></div>
+      <section class="display-panel__sheet" role="dialog" aria-modal="true" aria-labelledby="display-panel-title" aria-describedby="display-panel-copy">
+        <div class="display-panel__top">
+          <span class="kicker">Reading settings</span>
+          <button class="display-close" type="button" data-display-close aria-label="Close display settings">×</button>
+        </div>
+        <h2 id="display-panel-title">Make TAPE comfortable to read.</h2>
+        <p id="display-panel-copy">Choose a light or dark surface and adjust the text size. The dark layout remains the default.</p>
+        <div class="display-choice-group">
+          <span class="display-choice-label">Colour</span>
+          <div class="display-choices" role="group" aria-label="Colour theme">
+            <button class="display-choice" type="button" data-display-theme="dark" aria-pressed="true">Dark</button>
+            <button class="display-choice" type="button" data-display-theme="light" aria-pressed="false">Light</button>
+          </div>
+        </div>
+        <div class="display-choice-group">
+          <span class="display-choice-label">Text size</span>
+          <div class="display-choices" role="group" aria-label="Text size">
+            <button class="display-choice" type="button" data-display-font="small" aria-pressed="false">Small</button>
+            <button class="display-choice" type="button" data-display-font="medium" aria-pressed="true">Standard</button>
+            <button class="display-choice" type="button" data-display-font="large" aria-pressed="false">Large</button>
+          </div>
+        </div>
+        <div class="display-choice-group">
+          <span class="display-choice-label">Read aloud</span>
+          <div class="display-voice">
+            <select id="display-voice" aria-label="Read-aloud voice"><option value="">Automatic — best natural voice</option></select>
+            <button class="button button--ghost" id="display-voice-test" type="button">Test voice</button>
+          </div>
+        </div>
+        <div class="display-panel__foot">
+          <span>Saved in this browser</span>
+          <button class="button button--ghost" type="button" data-display-close>Done</button>
+        </div>
+      </section>`;
+    document.body.appendChild(panel);
+    updateDisplayControls();
+    populateVoiceSelect();
+    const voiceSelect = panel.querySelector("#display-voice");
+    if (voiceSelect) {
+      voiceSelect.addEventListener("change", () => {
+        state.display.voiceName = voiceSelect.value || "";
+        saveDisplay();
+      });
+    }
+    const voiceTest = panel.querySelector("#display-voice-test");
+    if (voiceTest) {
+      voiceTest.addEventListener("click", () => {
+        stopSpeech();
+        speakText("This is how TAPE headlines will sound.", null);
+      });
+    }
+
+    panel.addEventListener("click", (event) => {
+      const themeButton = event.target.closest("[data-display-theme]");
+      if (themeButton) {
+        state.display.theme = themeButton.dataset.displayTheme === "light" ? "light" : "dark";
+        saveDisplay();
+        applyDisplay();
+        return;
+      }
+      const fontButton = event.target.closest("[data-display-font]");
+      if (fontButton) {
+        state.display.fontSize = ["small", "medium", "large"].includes(fontButton.dataset.displayFont)
+          ? fontButton.dataset.displayFont
+          : "medium";
+        saveDisplay();
+        applyDisplay();
+        return;
+      }
+      if (event.target.closest("[data-display-close]")) closeDisplayPanel();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !panel.hidden) closeDisplayPanel();
+    });
+  }
+
+  function initHeaderTools() {
+    const header = document.querySelector(".site-header .header-inner");
+    if (!header || header.querySelector(".header-tools")) return;
+    const status = header.querySelector(".header-status");
+    if (!status) return;
+
+    const tools = document.createElement("div");
+    tools.className = "header-tools";
+    status.parentNode.insertBefore(tools, status);
+    tools.appendChild(status);
+
+    const share = document.createElement("button");
+    share.className = "header-action";
+    share.type = "button";
+    share.dataset.sharePage = "true";
+    share.setAttribute("aria-label", "Share this page");
+    share.title = "Share this page";
+    share.innerHTML =
+      '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="15" cy="4.5" r="2.2" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="10" r="2.2" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="15.5" r="2.2" stroke="currentColor" stroke-width="1.4"/><path d="m7 9 5.8-3.4M7 11l5.8 3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="header-action__label">Share</span>';
+
+    const settings = document.createElement("button");
+    settings.className = "header-action";
+    settings.type = "button";
+    settings.dataset.displayOpen = "true";
+    settings.setAttribute("aria-label", "Display settings");
+    settings.setAttribute("aria-haspopup", "dialog");
+    settings.setAttribute("aria-controls", "display-panel");
+    settings.setAttribute("aria-expanded", "false");
+    settings.title = "Display settings";
+    settings.innerHTML =
+      '<span class="header-action__aa" aria-hidden="true">Aa</span><span class="header-action__label">Display</span>';
+
+    tools.append(share, settings);
+    share.addEventListener("click", shareCurrentPage);
+    settings.addEventListener("click", () => openDisplayPanel(settings));
+    initDisplayPanel();
+  }
+
+  function initSiteFootnotes() {
+    if (document.querySelector(".site-footnotes")) return;
+    const footer = document.querySelector(".site-footer");
+    if (!footer) return;
+    const section = document.createElement("section");
+    section.className = "site-footnotes";
+    section.setAttribute("aria-label", "Sources and refresh rates");
+    section.innerHTML = `
+      <div class="site-footnotes__inner">
+        <div>
+          <span class="kicker">Sources &amp; methods</span>
+          <p>Market quotes and index indicators (200-day moving average and RSI) come from Yahoo Finance. Current Treasury yields and Valuation prices come from CNBC / Tradeweb; rate history from FRED; SOFR from the Federal Reserve Bank of New York. Valuation fundamentals are the audited Dec 1, 2026 snapshot; prices, shares, splits and the 10Y risk-free rate refresh daily. Corporate investment-grade SEC yields (1-5, 5-10 and 10+ years) come from Vanguard's corporate bond ETF pages. Options, IV rank, IV percentile, 30-day IV, Put/Call OI and P/E come from OptionCharts. Market caps and country come from CompaniesMarketCap. News comes from public RSS feeds and aggregators. News is filtered to English; asset-class and sector labels are heuristic, and IV providers can differ because they measure volatility differently. No AI service is used.</p>
+        </div>
+        <div>
+          <span class="kicker">Refresh</span>
+          <p>Market quotes refresh about every minute; index indicators (200DMA and RSI) refresh every six hours. News refreshes at most every five minutes from a short server cache. Rate history and corporate SEC yields refresh every six hours. Options data, including P/E, is rebuilt once a day after the US close (about 21:15 UTC). Valuation prices, shares, splits and the 10Y risk-free rate refresh once a day after the close (about 21:30 UTC). Opening either page does not recalculate the workflows. The watchlist, blocked words and display settings stay in this browser. Read-aloud uses the English voices available in your browser/OS.</p>
+        </div>
+      </div>`;
+    footer.parentNode.insertBefore(section, footer);
+  }
+
+  function initDisplayAndShare() {
+    state.display = loadDisplay();
+    applyDisplay();
+    initHeaderTools();
+  }
+
+  function loadBlockedWords() {
+    try {
+      const raw = window.localStorage.getItem(BLOCKED_WORDS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .map((word) => String(word || "").trim().replace(/\s+/g, " "))
+        .filter((word) => word && word.length <= 100)
+        .slice(0, 40);
+    } catch {
+      return [];
+    }
+  }
+
+  function saveBlockedWords() {
+    try {
+      window.localStorage.setItem(BLOCKED_WORDS_KEY, JSON.stringify(state.blockedWords));
+    } catch {
+      // Private mode or blocked storage: blocks still work for this page.
+    }
+  }
+
+  function isBlockedNews(item) {
+    if (!state.blockedWords.length) return false;
+    const haystack = [
+      item.title,
+      item.summary,
+      item.source,
+      item.via,
+      item.company,
+      item.ticker,
+    ]
+      .map((value) => String(value || "").toLowerCase())
+      .join(" ");
+    return state.blockedWords.some((word) => haystack.includes(word.toLowerCase()));
+  }
+
+  function addBlockedWord(value) {
+    const clean = String(value || "").trim().replace(/\s+/g, " ");
+    if (!clean) return false;
+    if (clean.length > 100 || state.blockedWords.length >= 40) return false;
+    if (state.blockedWords.some((word) => word.toLowerCase() === clean.toLowerCase())) return false;
+    state.blockedWords.push(clean);
+    saveBlockedWords();
+    updateBlockUI();
+    if (state.news.data) refreshNewsView();
+    return true;
+  }
+
+  function removeBlockedWord(value) {
+    const clean = String(value || "").trim().toLowerCase();
+    state.blockedWords = state.blockedWords.filter((word) => word.toLowerCase() !== clean);
+    saveBlockedWords();
+    updateBlockUI();
+    if (state.news.data) refreshNewsView();
+  }
+
+  function updateBlockUI() {
+    const count = state.blockedWords.length;
+    $$("[data-news-block-count]").forEach((node) => {
+      node.textContent = String(count);
+    });
+    const list = document.querySelector("#news-block-list");
+    if (list) {
+      if (!count) {
+        list.innerHTML = '<span class="news-block-empty">No blocked words yet.</span>';
+      } else {
+        list.innerHTML = state.blockedWords
+          .map(
+            (word) => `
+              <span class="news-block-tag">
+                <span>${escapeHTML(word)}</span>
+                <button type="button" data-block-remove="${escapeHTML(word)}" aria-label="Remove ${escapeHTML(
+              word
+            )} from blocked words">×</button>
+              </span>`
+          )
+          .join("");
+      }
+    }
+    const jim = state.blockedWords.some((word) => word.toLowerCase() === "jim cramer");
+    $$("[data-block-jim]").forEach((button) => {
+      button.classList.toggle("is-active", jim);
+      button.textContent = jim ? "Remove Jim Cramer" : "Block Jim Cramer";
+      button.setAttribute("aria-pressed", String(jim));
+    });
+  }
+
+  function openNewsBlockPanel(trigger) {
+    const panel = document.getElementById("news-block-panel");
+    if (!panel) return;
+    closeDisplayPanel();
+    panel.hidden = false;
+    document.body.classList.add("display-open");
+    if (trigger) trigger.setAttribute("aria-expanded", "true");
+    updateBlockUI();
+    const input = panel.querySelector("#news-block-input");
+    if (input) input.focus();
+  }
+
+  function closeNewsBlockPanel() {
+    const panel = document.getElementById("news-block-panel");
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    document.body.classList.remove("display-open");
+    const trigger = document.getElementById("news-block-button");
+    if (trigger) {
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.focus();
+    }
+  }
+
+  function initNewsBlocking() {
+    if (!IS_NEWS_PAGE) return;
+    const bar = $("#news-filter-bar");
+    if (!bar || $("#news-block-button")) return;
+
+    const button = document.createElement("button");
+    button.className = "watchlist-chip news-block-chip";
+    button.id = "news-block-button";
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", "news-block-panel");
+    button.setAttribute("aria-expanded", "false");
+    button.innerHTML =
+      '<span aria-hidden="true">⊘</span> Block words <span data-news-block-count>0</span>';
+    bar.appendChild(button);
+
+    const panel = document.createElement("div");
+    panel.className = "display-panel";
+    panel.id = "news-block-panel";
+    panel.hidden = true;
+    panel.innerHTML = `
+      <div class="display-panel__backdrop" data-block-close></div>
+      <section class="display-panel__sheet" role="dialog" aria-modal="true" aria-labelledby="news-block-title" aria-describedby="news-block-copy">
+        <div class="display-panel__top">
+          <span class="kicker">News filters</span>
+          <button class="display-close" type="button" data-block-close aria-label="Close blocked words">×</button>
+        </div>
+        <h2 id="news-block-title">Block words.</h2>
+        <p id="news-block-copy">Hide any story whose headline, summary, source or company name contains one of these words. Everything is stored in this browser and applies to all news pages.</p>
+        <div class="news-block-quick">
+          <button class="display-choice" type="button" data-block-jim aria-pressed="false">Block Jim Cramer</button>
+        </div>
+        <form class="news-block-form" id="news-block-form" autocomplete="off">
+          <label class="sr-only" for="news-block-input">Block a word or phrase</label>
+          <input id="news-block-input" type="text" maxlength="100" placeholder="Type a word or phrase — e.g. Cramer, tariff, Tesla…">
+          <button class="button button--ghost" type="submit">Add</button>
+        </form>
+        <div class="news-block-list" id="news-block-list" aria-live="polite"></div>
+        <div class="display-panel__foot">
+          <span>Applied to headlines, summaries and sources</span>
+          <button class="button button--ghost" type="button" data-block-close>Done</button>
+        </div>
+      </section>`;
+    document.body.appendChild(panel);
+
+    button.addEventListener("click", () => openNewsBlockPanel(button));
+    panel.addEventListener("click", (event) => {
+      const remove = event.target.closest("[data-block-remove]");
+      if (remove) {
+        removeBlockedWord(remove.dataset.blockRemove);
+        return;
+      }
+      if (event.target.closest("[data-block-jim]")) {
+        if (state.blockedWords.some((word) => word.toLowerCase() === "jim cramer")) {
+          removeBlockedWord("Jim Cramer");
+        } else {
+          addBlockedWord("Jim Cramer");
+        }
+        return;
+      }
+      if (event.target.closest("[data-block-close]")) closeNewsBlockPanel();
+    });
+    const form = panel.querySelector("#news-block-form");
+    const input = panel.querySelector("#news-block-input");
+    if (form && input) {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (addBlockedWord(input.value)) input.value = "";
+        input.focus();
+      });
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !panel.hidden) closeNewsBlockPanel();
+    });
+    updateBlockUI();
+  }
+
+  const SPEECH_BAD_VOICES = [
+    "espeak",
+    "compact",
+    "fred",
+    "albert",
+    "bad news",
+    "good news",
+    "bahh",
+    "bells",
+    "boing",
+    "bubbles",
+    "cellos",
+    "jester",
+    "organ",
+    "superstar",
+    "trinoids",
+    "whisper",
+    "wobble",
+    "zarvox",
+    "ralph",
+    "junior",
+  ];
+  const SPEECH_NATURAL_VOICES = [
+    "natural",
+    "neural",
+    "premium",
+    "enhanced",
+    "google us english",
+    "google uk english",
+    "samantha",
+    "ava",
+    "zoe",
+    "karen",
+    "moira",
+    "tessa",
+    "victoria",
+    "serena",
+    "daniel",
+    "alex",
+    "allison",
+    "susan",
+  ];
+
+  function speechSupported() {
+    return Boolean(
+      typeof window !== "undefined" &&
+        window.speechSynthesis &&
+        typeof window.SpeechSynthesisUtterance === "function"
+    );
+  }
+
+  function speechVoiceScore(voice) {
+    const name = String(voice.name || "").toLowerCase();
+    const lang = String(voice.lang || "").toLowerCase();
+    let score = 0;
+    if (SPEECH_NATURAL_VOICES.some((hint) => name.includes(hint))) score += 100;
+    if (lang.startsWith("en-us")) score += 20;
+    else if (lang.startsWith("en")) score += 10;
+    if (voice.localService === false) score += 5;
+    if (SPEECH_BAD_VOICES.some((hint) => name.includes(hint))) score -= 200;
+    if (name.includes("google")) score += 15;
+    return score;
+  }
+
+  function speechVoices() {
+    if (!speechSupported()) return [];
+    return window.speechSynthesis
+      .getVoices()
+      .filter((voice) => /^en(?:-|_|$)/i.test(String(voice.lang || "")))
+      .sort((a, b) => speechVoiceScore(b) - speechVoiceScore(a));
+  }
+
+  function populateVoiceSelect() {
+    const select = document.querySelector("#display-voice");
+    if (!select) return;
+    const voices = speechVoices();
+    const current = state.display.voiceName;
+    if (!speechSupported()) {
+      select.innerHTML = '<option value="">Read aloud is not available in this browser</option>';
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    select.innerHTML =
+      '<option value="">Automatic — best natural voice</option>' +
+      voices
+        .map((voice) => `<option value="${escapeHTML(voice.name)}">${escapeHTML(voice.name)}</option>`)
+        .join("");
+    select.value = voices.some((voice) => voice.name === current) ? current : "";
+  }
+
+  function chooseSpeechVoice() {
+    const voices = speechVoices();
+    if (!voices.length) return null;
+    const selected = voices.find((voice) => voice.name === state.display.voiceName);
+    return selected || voices[0];
+  }
+
+  function resetSpeechButtons() {
+    $$("[data-listen-news]").forEach((button) => {
+      button.textContent = "▶ Listen";
+      button.classList.remove("is-speaking");
+      button.setAttribute("aria-pressed", "false");
+    });
+  }
+
+  function stopSpeech() {
+    if (!speechSupported()) return;
+    speechSynthesisState.button = null;
+    speechSynthesisState.utterance = null;
+    window.speechSynthesis.cancel();
+    resetSpeechButtons();
+  }
+
+  function speakText(text, button) {
+    if (!speechSupported() || !text) return;
+    window.speechSynthesis.cancel();
+    resetSpeechButtons();
+    const utterance = new window.SpeechSynthesisUtterance(text);
+    const voice = chooseSpeechVoice();
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.98;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    speechSynthesisState.button = button || null;
+    speechSynthesisState.utterance = utterance;
+    if (button) {
+      button.textContent = "■ Stop";
+      button.classList.add("is-speaking");
+      button.setAttribute("aria-pressed", "true");
+    }
+    utterance.onend = () => {
+      if (speechSynthesisState.utterance === utterance) {
+        speechSynthesisState.utterance = null;
+        speechSynthesisState.button = null;
+        resetSpeechButtons();
+      }
+    };
+    utterance.onerror = () => {
+      if (speechSynthesisState.utterance === utterance) {
+        speechSynthesisState.utterance = null;
+        speechSynthesisState.button = null;
+        resetSpeechButtons();
+      }
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  const speechSynthesisState = { utterance: null, button: null };
+
+  function speakNewsItem(button) {
+    if (!button || !speechSupported()) return;
+    if (speechSynthesisState.button === button) {
+      stopSpeech();
+      return;
+    }
+    const title = button.dataset.listenTitle || "";
+    const summary = button.dataset.listenSummary || "";
+    speakText([title, summary].filter(Boolean).join(". "), button);
+  }
+
+  function listenButtonMarkup(item) {
+    if (!speechSupported()) return "";
+    const title = String(item.title || "");
+    if (!title) return "";
+    const summary = String(item.summary || "");
+    return `<button class="listen-button" type="button" data-listen-news data-listen-title="${escapeHTML(
+      title
+    )}" data-listen-summary="${escapeHTML(
+      summary
+    )}" aria-label="Listen to this headline and first paragraph" aria-pressed="false">▶ Listen</button>`;
+  }
+
+  function initSpeech() {
+    if (!speechSupported()) return;
+    populateVoiceSelect();
+    const synth = window.speechSynthesis;
+    if (typeof synth.addEventListener === "function") {
+      synth.addEventListener("voiceschanged", populateVoiceSelect);
+    }
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-listen-news]");
+      if (!button) return;
+      event.preventDefault();
+      speakNewsItem(button);
+    });
+    window.addEventListener("beforeunload", () => {
+      try {
+        synth.cancel();
+      } catch {
+        // Nothing to stop.
+      }
+    });
   }
 
   /* ---------------------------------------------------------
@@ -711,7 +1397,8 @@
 
   function periodSelectMarkup(item, kind) {
     const period = selectedPeriod(item);
-    const options = MARKET_PERIODS.map((value) => {
+    const periods = kind === "index" ? INDEX_PERIODS : MARKET_PERIODS;
+    const options = periods.map((value) => {
       const available = Boolean(periodData(item, value));
       return `<option value="${value}"${value === period ? " selected" : ""}${
         available ? "" : " disabled"
@@ -812,6 +1499,27 @@
       </div>`;
   }
 
+  function renderIndexIndicators(index) {
+    const item = index && index.indicators;
+    if (!item) return "";
+    const parts = [];
+    const diff = Number(item.sma200DiffPercent);
+    if (Number.isFinite(diff)) {
+      parts.push(`vs 200DMA ${diff > 0 ? "+" : ""}${diff.toFixed(2)}%`);
+    }
+    const rsi = Number(item.rsi14);
+    if (Number.isFinite(rsi)) parts.push(`RSI ${formatNumber(rsi, 0)}`);
+    const high = Number(item.rsi52High);
+    const low = Number(item.rsi52Low);
+    if (Number.isFinite(high) && Number.isFinite(low)) {
+      parts.push(`52W RSI ${formatNumber(low, 0)}–${formatNumber(high, 0)}`);
+    }
+    if (!parts.length) return "";
+    return `<div class="index-indicators" title="Price versus the 200-day simple moving average; 14-day RSI and its 52-week high/low.">${parts
+      .map((part) => `<span>${escapeHTML(part)}</span>`)
+      .join("")}</div>`;
+  }
+
   function renderIndexCard(index) {
     const period = selectedPeriod(index);
     const stats = periodData(index, period) || {
@@ -845,6 +1553,7 @@
           <span class="index-points">${formatPoints(stats.change)}</span>
         </div>
         ${buildSparkline(periodSparkline(index, period))}
+        ${renderIndexIndicators(index)}
         <div class="index-foot">
           <span>${periodNote(period, index)}</span>
           ${periodSelectMarkup(index, "index")}
@@ -925,6 +1634,7 @@
           ${periodSelectMarkup(index, "index")}
         </div>
         ${buildSparkline(periodSparkline(index, period))}
+        ${renderIndexIndicators(index)}
       </article>`;
   }
 
@@ -1000,7 +1710,10 @@
     const direction = Number.isFinite(bp) ? trendFor(bp) : "flat";
     const arrow = direction === "up" ? "▲" : direction === "down" ? "▼" : "";
     const decimals = Number.isInteger(item.decimals) ? item.decimals : 3;
-    const changeContent = Number.isFinite(bp)
+    const isSecYield = item.source === "Vanguard / SEC yield";
+    const changeContent = isSecYield
+      ? '<span class="rate-sec-note">SEC</span>'
+      : Number.isFinite(bp)
       ? `<span aria-hidden="true">${arrow}</span>${escapeHTML(
           signedFormatter.format(bp)
         )} bp`
@@ -1111,8 +1824,9 @@
 
     const readoutYear = $("#session-readout-year");
     if (readoutYear) readoutYear.hidden = false;
-    renderReadout(buildMarketRead(indices, "1D"), "");
-    renderReadout(buildMarketRead(indices, "1Y"), "-year");
+    const rates = Array.isArray(payload.rates) ? payload.rates : [];
+    renderReadout(buildMarketRead(indices, "1D", rates), "");
+    renderReadout(buildMarketRead(indices, "1Y", rates), "-year");
 
     const liveLabel = $("#market-live-label");
     const updated = $("#market-updated");
@@ -1157,7 +1871,32 @@
     }
   }
 
-  function buildMarketRead(indices, period = "1D") {
+  function rateBySymbol(rates, symbol) {
+    for (const group of Array.isArray(rates) ? rates : []) {
+      const item = (Array.isArray(group.items) ? group.items : []).find(
+        (rate) => String(rate.symbol || "").toUpperCase() === symbol
+      );
+      if (item) return item;
+    }
+    return null;
+  }
+
+  function buildTenYearSentence(rates, period) {
+    const rate = rateBySymbol(rates, "US10Y");
+    if (!rate || isBlank(rate.yield)) return "";
+    const decimals = Number.isInteger(rate.decimals) ? rate.decimals : 3;
+    const level = formatNumber(rate.yield, decimals);
+    const stats = ratePeriodData(rate, period);
+    const bp = Number(stats ? stats.changeBp : rate.changeBp);
+    const when = period === "1Y" ? "over the past year" : "on the day";
+    if (!Number.isFinite(bp)) return `The US 10-year Treasury yield is ${level}%.`;
+    if (bp === 0) return `The US 10-year Treasury yield is ${level}%, unchanged ${when}.`;
+    return `The US 10-year Treasury yield is ${level}%, ${
+      bp > 0 ? "up" : "down"
+    } ${formatNumber(Math.abs(bp), 1)} bp ${when}.`;
+  }
+
+  function buildMarketRead(indices, period = "1D", rates = []) {
     const breadthIndices = indices.filter(
       (index) => index.excludeFromBreadth !== true
     );
@@ -1206,6 +1945,9 @@
     } else {
       copy = `${lead}, ${higher} of ${total} global benchmarks are higher. The ${leader.name} leads, up ${leaderMove}, while the ${laggard.name} lags, down ${laggardMove}.`;
     }
+
+    const tenYear = buildTenYearSentence(rates, period);
+    if (tenYear) copy = `${copy} ${tenYear}`;
 
     return {
       period,
@@ -1517,6 +2259,8 @@
           </h2>
           ${summaryMarkup}
           <div class="news-foot">
+            ${item.assetClass ? `<span class="news-class">${escapeHTML(assetShortLabel(item.assetClass))}</span>` : ""}
+            ${listenButtonMarkup(item)}
             ${tickerMarkup}
             ${ticker ? watchButtonMarkup(ticker, item.company || ticker, "stock") : ""}
             ${tagMarkup}
@@ -1684,6 +2428,7 @@
     const filters = state.news.filters;
     return (
       filters.source !== "all" ||
+      filters.asset !== "all" ||
       filters.date !== "all" ||
       filters.sector !== "all" ||
       filters.watchlist === true
@@ -1695,8 +2440,10 @@
     const windows = { "1d": 24, "3d": 72, "7d": 168, "30d": 720 };
     const maxAgeHours = windows[filters.date];
     return items.filter((item) => {
+      if (isBlockedNews(item)) return false;
       if (!newsMatchesFilter(item, state.news.filter)) return false;
       if (filters.source !== "all" && item.source !== filters.source) return false;
+      if (filters.asset !== "all" && item.assetClass !== filters.asset) return false;
       if (filters.sector !== "all" && item.sector !== filters.sector) return false;
       if (filters.watchlist && !(item.ticker && isWatched(item.ticker))) return false;
       if (maxAgeHours) {
@@ -1738,6 +2485,27 @@
       if (sourceSelect.value !== current) state.news.filters.source = "all";
     }
 
+    const assetSelect = $("#news-asset-filter");
+    const assetWrap = $("#news-asset-filter-wrap");
+    if (assetSelect && assetWrap) {
+      const present = new Set(items.map((item) => item.assetClass).filter(Boolean));
+      const ordered = ASSET_CLASSES.filter((asset) => present.has(asset.id));
+      assetWrap.hidden = ordered.length === 0;
+      if (ordered.length) {
+        const current = state.news.filters.asset;
+        assetSelect.innerHTML =
+          '<option value="all">All assets</option>' +
+          ordered
+            .map((asset) => `<option value="${escapeHTML(asset.id)}">${escapeHTML(asset.label)}</option>`)
+            .join("");
+        assetSelect.value = present.has(current) ? current : "all";
+        if (assetSelect.value !== current) state.news.filters.asset = "all";
+      } else {
+        assetSelect.innerHTML = '<option value="all">All assets</option>';
+        state.news.filters.asset = "all";
+      }
+    }
+
     if (sectorSelect && sectorWrap) {
       const sectors = [...new Set(items.map((item) => item.sector).filter(Boolean))].sort((a, b) =>
         String(a).localeCompare(String(b))
@@ -1763,14 +2531,17 @@
 
   function resetNewsFilters() {
     state.news.filters.source = "all";
+    state.news.filters.asset = "all";
     state.news.filters.date = "all";
     state.news.filters.sector = "all";
     state.news.filters.watchlist = false;
     const source = $("#news-source-filter");
+    const asset = $("#news-asset-filter");
     const sector = $("#news-sector-filter");
     const date = $("#news-date-filter");
     const watch = $("#news-watchlist-filter");
     if (source) source.value = "all";
+    if (asset) asset.value = "all";
     if (sector) sector.value = "all";
     if (date) date.value = "all";
     if (watch) {
@@ -1781,12 +2552,19 @@
 
   function initNewsFilters() {
     const source = $("#news-source-filter");
+    const asset = $("#news-asset-filter");
     const sector = $("#news-sector-filter");
     const date = $("#news-date-filter");
     const watch = $("#news-watchlist-filter");
     if (source) {
       source.addEventListener("change", () => {
         state.news.filters.source = source.value || "all";
+        refreshNewsView();
+      });
+    }
+    if (asset) {
+      asset.addEventListener("change", () => {
+        state.news.filters.asset = asset.value || "all";
         refreshNewsView();
       });
     }
@@ -2263,9 +3041,9 @@
     if (fromUrl) {
       input.value = fromUrl;
       state.news.queryValue = fromUrl;
-      loadNews({ query: fromUrl, fresh: true });
+      loadNews({ query: fromUrl });
     } else {
-      loadNews({ fresh: true });
+      loadNews();
     }
 
     window.addEventListener("popstate", () => {
@@ -2349,11 +3127,11 @@
 
     if (PAGE === "sentiment") {
       initThemeFilters();
-      loadNews({ fresh: true, force: true });
+      loadNews({ force: true });
     } else if (PAGE === "companies") {
       initSearch();
     } else {
-      loadNews({ fresh: true, force: true });
+      loadNews({ force: true });
     }
 
     window.setInterval(() => {
@@ -2408,6 +3186,11 @@
 
   function init() {
     state.watchlist = loadWatchlist();
+    state.blockedWords = loadBlockedWords();
+    initDisplayAndShare();
+    initSpeech();
+    initNewsBlocking();
+    initSiteFootnotes();
     refreshWatchlistButtons();
     document.addEventListener("click", handleWatchlistClick);
     syncHeaderOffset();
