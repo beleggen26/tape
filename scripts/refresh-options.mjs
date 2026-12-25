@@ -85,7 +85,11 @@ async function fetchText(url, attempts = 3) {
         },
         signal: AbortSignal.timeout(30000),
       });
-      if (response.status === 429 || response.status >= 500) throw new Error(`HTTP ${response.status}`);
+      if (response.status === 429) {
+        await sleep(30000);
+        throw new Error('HTTP 429');
+      }
+      if (response.status >= 500) throw new Error(`HTTP ${response.status}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return await response.text();
     } catch (error) {
@@ -127,7 +131,7 @@ function numberFrom(text) {
 
 function stat(html, label) {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = html.match(new RegExp(`${escaped}[\\s\\S]{0,900}?>\\s*([0-9.]+)%`, 'i'));
+  const match = html.match(new RegExp(`${escaped}[\\s\\S]{0,5000}?tw-font-semibold[^>]*>\\s*([0-9.]+)%`, 'i'));
   return match ? numberFrom(match[1]) : null;
 }
 
@@ -156,7 +160,7 @@ async function fetchCompanyList(url, limit) {
 
 function ratioStat(html, label) {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = html.match(new RegExp(`${escaped}[\\s\\S]{0,900}?>\\s*([0-9.]+)`, 'i'));
+  const match = html.match(new RegExp(`${escaped}[\\s\\S]{0,5000}?tw-font-semibold[^>]*>\\s*([0-9.]+)`, 'i'));
   return match ? numberFrom(match[1]) : null;
 }
 
@@ -166,7 +170,7 @@ async function fetchOverview(row) {
     try {
       const html = await fetchText(
         `https://optioncharts.io/async/options_ticker_overview_live?ticker=${encodeURIComponent(symbol)}`,
-        2
+        3
       );
       const ivRank = stat(html, 'IV Rank');
       const ivPercentile = stat(html, 'IV Percentile');
@@ -244,7 +248,7 @@ async function updateExisting() {
     ...row,
     peTtm: peValues[index] ?? row.peTtm ?? null,
   }));
-  items.sort((a, b) => b.ivRank - a.ivRank || b.ivPercentile - a.ivPercentile || b.marketCap - a.marketCap);
+  items.sort((a, b) => b.ivPercentile - a.ivPercentile || b.ivRank - a.ivRank || b.marketCap - a.marketCap);
   items.forEach((item, index) => {
     item.rank = index + 1;
   });
@@ -252,7 +256,7 @@ async function updateExisting() {
   source.items = items;
   source.generatedAt = new Date().toISOString();
   source.universe = source.universe || {};
-  source.universe.ranking = '52-week IV rank, descending';
+  source.universe.ranking = '52-week IV percentile, descending';
   source.universe.metrics = {
     ...(source.universe.metrics || {}),
     ivRank: 'OptionCharts 1-year IV rank (30-day IV vs 1-year range)',
@@ -337,8 +341,8 @@ async function main() {
     peTtm: peValues[index],
   }));
 
-  // Most volatile first: IV rank descending. Percentile and size break ties.
-  items.sort((a, b) => b.ivRank - a.ivRank || b.ivPercentile - a.ivPercentile || b.marketCap - a.marketCap);
+  // Default order: 52-week IV percentile descending, then IV rank and size.
+  items.sort((a, b) => b.ivPercentile - a.ivPercentile || b.ivRank - a.ivRank || b.marketCap - a.marketCap);
   items.forEach((item, index) => {
     item.rank = index + 1;
   });
@@ -350,7 +354,7 @@ async function main() {
       actual: items.length,
       source: 'CompaniesMarketCap market caps; largest global names first, then largest US optionable names',
       optionsCoverage: 'US-listed options via OptionCharts',
-      ranking: '52-week IV rank, descending',
+      ranking: '52-week IV percentile, descending',
       metrics: {
         ivRank: 'OptionCharts 1-year IV rank (30-day IV vs 1-year range)',
         iv: 'OptionCharts 30-day implied volatility (%)',
