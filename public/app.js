@@ -1860,6 +1860,7 @@
     renderRates(payload);
     renderCrossAsset(payload);
     syncGlobalPeriodControl();
+    syncCategoryPeriodControls();
     showDemoBanner(payload);
     logWarnings(payload);
 
@@ -2098,6 +2099,59 @@
     select.value = unique.size === 1 ? [...unique][0] : "mixed";
   }
 
+  function categoryItems(category) {
+    const data = state.market.data;
+    if (!data) return [];
+    if (category === "us") {
+      return (Array.isArray(data.indices) ? data.indices : []).filter((item) => item.group === "us");
+    }
+    if (category === "world") {
+      return (Array.isArray(data.indices) ? data.indices : []).filter((item) => item.group !== "us");
+    }
+    const groups = Array.isArray(data.crossAsset) ? data.crossAsset : [];
+    const group = groups.find((entry) => entry.id === category);
+    return group && Array.isArray(group.items) ? group.items : [];
+  }
+
+  function syncCategoryPeriodControls() {
+    if (!state.market.data) return;
+    $$("[data-category-period]").forEach((select) => {
+      const category = select.dataset.categoryPeriod;
+      if (category === "rates") {
+        select.value = state.market.ratePeriod || "1D";
+        return;
+      }
+      const items = categoryItems(category);
+      if (!items.length) {
+        select.value = "mixed";
+        return;
+      }
+      const unique = new Set(items.map(selectedPeriod));
+      select.value = unique.size === 1 ? [...unique][0] : "mixed";
+    });
+  }
+
+  function applyCategoryPeriod(category, period) {
+    if (!state.market.data || !category || !period || period === "mixed") return;
+    if (category === "rates") {
+      state.market.ratePeriod = period;
+      renderRates(state.market.data);
+      syncGlobalPeriodControl();
+      syncCategoryPeriodControls();
+      return;
+    }
+    const items = categoryItems(category);
+    if (!items.length) return;
+    for (const item of items) state.market.periods.set(item.symbol, period);
+    if (category === "us" || category === "world") {
+      renderMarketBoard(state.market.data);
+    } else {
+      renderCrossAsset(state.market.data);
+    }
+    syncGlobalPeriodControl();
+    syncCategoryPeriodControls();
+  }
+
   function applyGlobalPeriod(period) {
     if (!state.market.data || !period || period === "mixed") return;
     for (const item of allMarketItems(state.market.data)) {
@@ -2108,6 +2162,12 @@
   }
 
   function handleMarketPeriodChange(event) {
+    const categorySelect = event.target.closest("select[data-category-period]");
+    if (categorySelect && state.market.data) {
+      applyCategoryPeriod(categorySelect.dataset.categoryPeriod, categorySelect.value);
+      return;
+    }
+
     const select = event.target.closest("select[data-period-select]");
     if (!select || !state.market.data) return;
 
@@ -2124,6 +2184,7 @@
         .find((entry) => entry.symbol === symbol);
       if (item) holder.outerHTML = renderAssetRow(item);
       syncGlobalPeriodControl();
+      syncCategoryPeriodControls();
       return;
     }
 
@@ -2136,6 +2197,7 @@
       ? renderWorldIndexCard(item)
       : renderIndexCard(item);
     syncGlobalPeriodControl();
+    syncCategoryPeriodControls();
   }
 
   function initMarkets() {
@@ -2144,15 +2206,6 @@
     const globalPeriod = $("#global-period-select");
     if (globalPeriod) {
       globalPeriod.addEventListener("change", () => applyGlobalPeriod(globalPeriod.value));
-    }
-
-    const ratePeriod = $("#rate-period-select");
-    if (ratePeriod) {
-      ratePeriod.addEventListener("change", () => {
-        state.market.ratePeriod = ratePeriod.value;
-        if (state.market.data) renderRates(state.market.data);
-        syncGlobalPeriodControl();
-      });
     }
 
     const retry = $("#market-retry");

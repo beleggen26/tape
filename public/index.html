@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261225d">
-  <script src="app.js?v=20261225d" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225e">
+  <script src="app.js?v=20261225e" defer></script>
 </head>
 <body data-page="markets">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -202,7 +202,12 @@
             <span class="kicker">US benchmarks</span>
             <h2 id="us-market-title">Wall Street.</h2>
           </div>
-          <span class="section-meta" id="us-market-meta">5 indexes · 1D move</span>
+          <div class="section-meta-group">
+            <span class="section-meta" id="us-market-meta">5 indexes · 1D move</span>
+            <select id="us-period-select" class="period-select category-period-select" data-category-period="us" aria-label="Apply a period to all US indexes" title="Change the period for every US index">
+              <option value="mixed" disabled>Mixed</option><option value="1D">1D</option><option value="1M">1M</option><option value="6M">6M</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+            </select>
+          </div>
         </div>
 
         <section class="index-grid" id="us-index-grid" aria-label="Major US stock indexes" aria-busy="true" tabindex="-1">
@@ -239,7 +244,12 @@
             <span class="kicker">World benchmarks</span>
             <h2 id="world-market-title">Around the globe.</h2>
           </div>
-          <span class="section-meta" id="world-market-meta">12 indexes · incl. AEX</span>
+          <div class="section-meta-group">
+            <span class="section-meta" id="world-market-meta">12 indexes · incl. AEX</span>
+            <select id="world-period-select" class="period-select category-period-select" data-category-period="world" aria-label="Apply a period to all world indexes" title="Change the period for every world index">
+              <option value="mixed" disabled>Mixed</option><option value="1D">1D</option><option value="1M">1M</option><option value="6M">6M</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+            </select>
+          </div>
         </div>
 
         <div class="world-index-grid" id="world-index-grid" aria-label="Global stock indexes" aria-busy="true">
@@ -301,7 +311,7 @@
             <h2 id="rates-title">The price of money.</h2>
           </div>
           <span class="section-meta rate-section-meta">Yield change
-            <select id="rate-period-select" class="period-select" aria-label="Rate change period">
+            <select id="rate-period-select" class="period-select category-period-select" data-category-period="rates" aria-label="Apply a period to all rates" title="Change the period for all rates">
               <option value="1D">1D</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
             </select>
           </span>
@@ -356,7 +366,12 @@
                 <span class="asset-kicker">FX</span>
                 <h3 id="asset-title-currencies">Currencies</h3>
               </div>
-              <span class="asset-count" data-asset-count="currencies">—</span>
+              <div class="asset-head-tools">
+                <select id="currencies-period-select" class="period-select category-period-select" data-category-period="currencies" aria-label="Apply a period to all currencies" title="Change the period for every currencies item">
+                  <option value="mixed" disabled>Mixed</option><option value="1D">1D</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+                </select>
+                <span class="asset-count" data-asset-count="currencies">—</span>
+              </div>
             </header>
             <div class="asset-list" data-asset-list="currencies" aria-busy="true">
               <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
@@ -371,7 +386,12 @@
                 <span class="asset-kicker">Digital assets</span>
                 <h3 id="asset-title-crypto">Crypto</h3>
               </div>
-              <span class="asset-count" data-asset-count="crypto">—</span>
+              <div class="asset-head-tools">
+                <select id="crypto-period-select" class="period-select category-period-select" data-category-period="crypto" aria-label="Apply a period to all crypto" title="Change the period for every crypto item">
+                  <option value="mixed" disabled>Mixed</option><option value="1D">1D</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+                </select>
+                <span class="asset-count" data-asset-count="crypto">—</span>
+              </div>
             </header>
             <div class="asset-list" data-asset-list="crypto" aria-busy="true">
               <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
@@ -386,7 +406,12 @@
                 <span class="asset-kicker">Equity &amp; rates</span>
                 <h3 id="asset-title-futures">Futures</h3>
               </div>
-              <span class="asset-count" data-asset-count="futures">—</span>
+              <div class="asset-head-tools">
+                <select id="futures-period-select" class="period-select category-period-select" data-category-period="futures" aria-label="Apply a period to all futures" title="Change the period for every futures item">
+                  <option value="mixed" disabled>Mixed</option><option value="1D">1D</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+                </select>
+                <span class="asset-count" data-asset-count="futures">—</span>
+              </div>
             </header>
             <div class="asset-list" data-asset-list="futures" aria-busy="true">
               <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>
@@ -401,7 +426,12 @@
                 <span class="asset-kicker">Energy, metals &amp; grains</span>
                 <h3 id="asset-title-commodities">Commodities</h3>
               </div>
-              <span class="asset-count" data-asset-count="commodities">—</span>
+              <div class="asset-head-tools">
+                <select id="commodities-period-select" class="period-select category-period-select" data-category-period="commodities" aria-label="Apply a period to all commodities" title="Change the period for every commodities item">
+                  <option value="mixed" disabled>Mixed</option><option value="1D">1D</option><option value="1Y">1Y</option><option value="5Y">5Y</option><option value="10Y">10Y</option>
+                </select>
+                <span class="asset-count" data-asset-count="commodities">—</span>
+              </div>
             </header>
             <div class="asset-list" data-asset-list="commodities" aria-busy="true">
               <div class="asset-row asset-row--skeleton" aria-hidden="true"><div class="skeleton skeleton--meta"></div><div class="skeleton skeleton--value"></div></div>

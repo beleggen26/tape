@@ -4425,3 +4425,47 @@ html[data-theme="light"] .noscript {
     width: 100%;
   }
 }
+
+/* ---------- Per-category period controls ---------- */
+
+.section-meta-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.asset-head-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.category-period-select {
+  flex: 0 0 auto;
+}
+
+.category-period-select option[value="mixed"] {
+  font-style: italic;
+}
+
+@media (max-width: 680px) {
+  .section-meta-group {
+    width: 100%;
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+
+  .asset-head-tools {
+    align-items: flex-end;
+  }
+}
+
+/* Category selects sit with the section heading and panel counts. */
+.market-section-head .section-meta-group .period-select,
+.asset-head-tools .period-select {
+  height: 24px;
+}
